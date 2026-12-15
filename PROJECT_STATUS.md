@@ -18,7 +18,7 @@ Then: replace the three fail-closed placeholders in `AppContainer` (not-loaded b
 
 ## Build status
 The project lives at the repository root (it was first uploaded under `phase-03/`, which kept CI from running). CI on GitHub (2026-12-15) built the debug APK and test APK, ran the JVM unit tests and lint, and ran the instrumented tests on an API 36 emulator: all passed after the foreground-service-type fix. Whether `VpnServiceTest` skipped itself is not yet known (reports are now uploaded).
-Passed in CI on the restructure branch (see below). The authoring environment cannot build: its network settings reject dl.google.com,
+The authoring environment itself cannot build: its network settings reject dl.google.com,
 maven.google.com, repo1.maven.org, plugins.gradle.org and services.gradle.org,
 and it has no Android SDK or emulator.
 
