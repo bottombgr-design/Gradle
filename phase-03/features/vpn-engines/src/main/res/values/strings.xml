@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engines_title">VPN Engines</string>
+    <string name="engines_not_included">Not included in this build</string>
+    <string name="engines_open">Manage profiles</string>
+    <string name="engines_available">Available, not connected</string>
+    <string name="engines_no_backend">Cannot connect: no protocol backend is embedded yet</string>
+    <string name="engines_licensing">Unavailable: licensing review pending</string>
+</resources>

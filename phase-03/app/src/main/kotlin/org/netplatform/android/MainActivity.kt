@@ -1,0 +1,136 @@
+package org.netplatform.android
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import org.netplatform.android.app.NetworkPlatformApp
+import org.netplatform.android.app.ThemeViewModel
+import org.netplatform.android.navigation.Destination
+import org.netplatform.core.common.VpnEvent
+import org.netplatform.core.common.VpnState
+import org.netplatform.core.networkstate.NetworkStateObserver
+import org.netplatform.core.vpnservice.VpnLauncher
+import org.netplatform.core.vpnservice.VpnRuntime
+import org.netplatform.designsystem.theme.NetworkPlatformTheme
+import org.netplatform.feature.dashboard.DashboardState
+
+class MainActivity : ComponentActivity() {
+    private val themeViewModel: ThemeViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                val container = (application as NetworkPlatformApplication).container
+                ThemeViewModel(container.themePreferences)
+            }
+        }
+    }
+
+    private val networkObserver: NetworkStateObserver
+        get() = (application as NetworkPlatformApplication).container.networkObserver
+
+    private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            VpnLauncher.start(this)
+        } else {
+            VpnRuntime.dispatch(VpnEvent.ConsentDenied)
+        }
+    }
+
+    // The tunnel works without the notification, so the answer does not change what happens next.
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { requestConsent() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
+            val vpn by VpnRuntime.status.collectAsStateWithLifecycle()
+            val counters by VpnRuntime.counters.collectAsStateWithLifecycle()
+            val network by networkObserver.snapshot.collectAsStateWithLifecycle()
+            val engines = remember { (application as NetworkPlatformApplication).container.engineRegistry.entries() }
+            val systemIsDark = isSystemInDarkTheme()
+            val darkTheme = themeMode?.isDark(systemIsDark) ?: systemIsDark
+            var route by rememberSaveable { mutableStateOf(Destination.DASHBOARD.route) }
+
+            // Keep system bar icons legible when the app theme differs from the system theme.
+            DisposableEffect(darkTheme) {
+                val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+                onDispose {}
+            }
+
+            NetworkPlatformTheme(darkTheme = darkTheme) {
+                Surface(Modifier.fillMaxSize()) {
+                    themeMode?.let { mode ->
+                        NetworkPlatformApp(
+                            current = Destination.fromRoute(route),
+                            onNavigate = { route = it.route },
+                            themeMode = mode,
+                            onSelectTheme = themeViewModel::select,
+                            dashboard = DashboardState(vpn, counters, network),
+                            engines = engines,
+                            wireGuard = (application as NetworkPlatformApplication).container.wireGuardProfileService,
+                            wireGuardLog = (application as NetworkPlatformApplication).container.wireGuardLog,
+                            onToggleVpn = ::toggleVpn,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // One platform listener serves the dashboard, and only while the screen is visible.
+    override fun onStart() {
+        super.onStart()
+        networkObserver.start()
+    }
+
+    override fun onStop() {
+        networkObserver.stop()
+        super.onStop()
+    }
+
+    private fun toggleVpn() {
+        when (VpnRuntime.status.value.state) {
+            VpnState.STARTING, VpnState.STOPPING -> Unit
+            VpnState.RUNNING -> VpnLauncher.stop(this)
+            VpnState.STOPPED, VpnState.FAILED -> startVpnFlow()
+        }
+    }
+
+    // The two system dialogs must not overlap, so ask for notifications first, then consent.
+    private fun startVpnFlow() {
+        val needsNotificationPermission = Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsNotificationPermission) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            requestConsent()
+        }
+    }
+
+    private fun requestConsent() {
+        val consent = VpnLauncher.prepareIntent(this)
+        if (consent == null) VpnLauncher.start(this) else vpnConsent.launch(consent)
+    }
+}

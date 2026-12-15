@@ -1,0 +1,175 @@
+package org.netplatform.core.vpnservice
+
+
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.VpnService
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.core.app.ServiceCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import org.netplatform.core.common.TunConfig
+import org.netplatform.core.common.VpnEvent
+import org.netplatform.core.common.VpnFailure
+import org.netplatform.core.common.VpnState
+import org.netplatform.core.networkstate.NetworkStateObserver
+import org.netplatform.core.tun.PacketSink
+
+/**
+ * The application's single VpnService. Phase 02 scope: it owns a tunnel that captures only
+ * reserved test ranges, reads and counts packets, and discards them. Nothing is forwarded
+ * and no traffic is protected. All lifecycle work runs on the main thread.
+ */
+class NetworkPlatformVpnService : VpnService() {
+    private val main = Handler(Looper.getMainLooper())
+    private var session: TunSession? = null
+    private var scope: CoroutineScope? = null
+    private var networks: NetworkStateObserver? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // A service started with startForegroundService must enter the foreground quickly,
+        // whatever the command turns out to be.
+        enterForeground()
+        when (intent?.action) {
+            ACTION_START, SERVICE_INTERFACE -> startTunnel()
+            ACTION_STOP -> stopTunnel()
+            // A restart with no command is not a user request. Do not recreate a tunnel.
+            else -> if (session == null) leaveForeground()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun enterForeground() {
+        val type = if (Build.VERSION.SDK_INT >= 34) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+        } else {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST
+        }
+        ServiceCompat.startForeground(this, ServiceNotification.ID, ServiceNotification.build(this), type)
+    }
+
+    private fun leaveForeground() {
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun startTunnel() {
+        if (session != null) return
+        if (VpnRuntime.dispatch(VpnEvent.StartRequested).state != VpnState.STARTING) {
+            leaveForeground()
+            return
+        }
+        val config = TunConfig.TestRangeOnly
+        if (!config.capturesOnlyNarrowRanges()) {
+            fail(VpnFailure.UNSUPPORTED_CONFIGURATION)
+            return
+        }
+        val descriptor = try {
+            Builder()
+                .setSession(getString(R.string.vpn_session_name))
+                .setMtu(config.mtu)
+                .setBlocking(true)
+                .apply {
+                    config.addresses.forEach { addAddress(it.address, it.prefixLength) }
+                    config.routes.forEach { addRoute(it.address, it.prefixLength) }
+                }
+                .establish()
+        } catch (_: SecurityException) {
+            fail(VpnFailure.PERMISSION_DENIED)
+            return
+        } catch (_: IllegalArgumentException) {
+            fail(VpnFailure.UNSUPPORTED_CONFIGURATION)
+            return
+        }
+        if (descriptor == null) {
+            // The platform returns null when VPN consent is missing or was revoked.
+            fail(VpnFailure.TUN_ESTABLISH_FAILED)
+            return
+        }
+        val newSession = TunSession(
+            descriptor,
+            // Phase 02 discards packets. The dispatcher arrives in Phase 05.
+            PacketSink { _, _, _ -> },
+        ) { main.post { if (session != null) fail(VpnFailure.TUN_IO_FAILURE) } }
+        session = newSession
+        newSession.start()
+        startBackgroundWork(newSession)
+        VpnRuntime.dispatch(VpnEvent.Established)
+    }
+
+    private fun startBackgroundWork(active: TunSession) {
+        val observer = NetworkStateObserver.getInstance(this).also {
+            it.start()
+            networks = it
+        }
+        val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope = newScope
+        newScope.launch {
+            observer.underlyingNetwork.collect { network ->
+                // An empty array means "no underlying network"; null would mean "system default".
+                setUnderlyingNetworks(network?.let { arrayOf(it) } ?: emptyArray())
+            }
+        }
+        newScope.launch {
+            // Sample counters only while the UI is watching them.
+            VpnRuntime.counterWatchers.collectLatest { watchers ->
+                if (watchers > 0) {
+                    while (true) {
+                        VpnRuntime.publishCounters(active.counters.snapshot())
+                        delay(COUNTER_INTERVAL_MILLIS)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopTunnel() {
+        VpnRuntime.dispatch(VpnEvent.StopRequested)
+        releaseResources()
+        VpnRuntime.dispatch(VpnEvent.Stopped)
+        leaveForeground()
+    }
+
+    private fun fail(failure: VpnFailure) {
+        releaseResources()
+        VpnRuntime.dispatch(VpnEvent.Failed(failure))
+        leaveForeground()
+    }
+
+    /** Safe to call repeatedly. */
+    private fun releaseResources() {
+        scope?.cancel()
+        scope = null
+        networks?.stop()
+        networks = null
+        session?.close()
+        session = null
+        VpnRuntime.publishCounters(null)
+    }
+
+    override fun onRevoke() {
+        releaseResources()
+        VpnRuntime.dispatch(VpnEvent.Revoked)
+        super.onRevoke()
+    }
+
+    override fun onDestroy() {
+        releaseResources()
+        // Reaching here while the controller still says active means the system ended us.
+        VpnRuntime.dispatch(VpnEvent.Failed(VpnFailure.SERVICE_STOPPED_UNEXPECTEDLY))
+        super.onDestroy()
+    }
+
+    companion object {
+        const val ACTION_START = "org.netplatform.android.action.START_TUNNEL"
+        const val ACTION_STOP = "org.netplatform.android.action.STOP_TUNNEL"
+        private const val COUNTER_INTERVAL_MILLIS = 1_000L
+    }
+}

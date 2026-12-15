@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scanner_title">Scanner</string>
+    <string name="scanner_state">Scanner</string>
+    <string name="scanner_not_available">Not available in this build</string>
+    <string name="scanner_no_results">No scan results</string>
+    <string name="scanner_no_results_detail">No endpoint has been tested.</string>
+</resources>

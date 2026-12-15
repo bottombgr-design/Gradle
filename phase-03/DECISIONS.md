@@ -1,0 +1,132 @@
+# Architecture decisions
+All dated 2026-12-11.
+
+## D-001 Toolchain
+- Context: new project; no existing constraints.
+- Chosen: AGP 9.5.0 with built-in Kotlin, Gradle 9.6.0, Kotlin 2.4.20, Compose BOM 2026.12.00, compileSdk 37.1, targetSdk 37.
+- Alternatives: AGP 9.6 (preview); older BOM with compileSdk 36.
+- Consequences: needs a recent Android Studio.
+- Reversal: the first sync shows an incompatibility, or a required library cannot use these versions.
+
+## D-002 minSdk 29
+- Context: flow attribution (spec 5.9) needs `ConnectivityManager.getConnectionOwnerUid`, added in API 29.
+- Chosen: minSdk 29.
+- Alternatives: 26, with unknown attribution on API 26-28.
+- Consequences: Android 9 and earlier are unsupported.
+- Reversal: a stated need for older devices that accepts no attribution there.
+
+## D-003 Manual dependency injection
+- Context: Phase 00 needs an injection foundation with a very small graph.
+- Chosen: one hand-written `AppContainer`.
+- Alternatives: Hilt, Koin.
+- Consequences: no code generation; wiring is maintained by hand.
+- Reversal: wiring across engine modules becomes error-prone (review at Phase 03).
+
+## D-004 Create modules only when used
+- Context: the spec lists the full layout and also says to add directories when needed.
+- Chosen: `:app`, `:core:common`, `:design-system:theme`.
+- Alternatives: empty stubs for every listed module.
+- Consequences: later phases add their own modules.
+- Reversal: none expected.
+
+## D-005 Neutral identity
+- Chosen: name "Network Platform", application ID `org.netplatform.android`.
+- Alternatives: any product name you prefer.
+- Consequences: the application ID cannot change after publishing.
+- Reversal: choose the final ID before the first release. Confirm you control or are free to use it.
+
+## D-006 Backup disabled
+- Context: later phases store VPN keys and traffic history.
+- Chosen: `allowBackup=false` and exclude everything from device transfer.
+- Alternatives: selective cloud backup.
+- Consequences: settings do not follow the user to a new device until encrypted backup exists.
+- Reversal: Phase 06 or later introduces explicit encrypted export and restore.
+
+## D-007 GitHub Actions workflow
+- Context: not in the spec layout, but the authoring environment cannot build Android.
+- Chosen: `.github/workflows/android.yml` for build and emulator tests.
+- Alternatives: local builds only.
+- Consequences: actions are pinned to major tags, not commit hashes.
+- Reversal: another CI is adopted; pin hashes before release either way.
+
+## D-008 Hand-written navigation
+- Context: eight fixed screens, no arguments or deep links; dependencies cannot be resolved here.
+- Chosen: a `Destination` enum, saved route and `BackHandler`.
+- Alternatives: Navigation Compose, Navigation 3.
+- Consequences: no transition animations, deep links or predictive-back preview between screens.
+- Reversal: engine detail screens need arguments (Phase 03).
+
+## D-009 Own vector icons
+- Chosen: a few drawables in `design-system/components`; no icon library or separate `icons` module.
+- Alternatives: Material icon artifacts.
+- Consequences: new icons are drawn by hand.
+- Reversal: the icon set grows past what is practical to maintain.
+
+## D-010 Short bar labels
+- Chosen: "Engines" and "Apps" in the bar and rail; screen titles keep the full names.
+- Alternatives: full names, truncated on narrow phones.
+- Consequences: bar label and title differ.
+- Reversal: owner prefers the full names.
+
+## D-011 Test-range-only tunnel in Phase 02
+- Context: no engine or forwarding exists, so a tunnel that captured real routes would cut off the device's internet.
+- Chosen: capture only 198.18.0.0/15 and 2001:db8::/32; refuse wider routes in code (`TunConfig.capturesOnlyNarrowRanges`). Packets are counted and discarded.
+- Alternatives: default route with passthrough (needs forwarding, Phase 06); no tunnel until Phase 03.
+- Consequences: the UI says "test tunnel", never "protected". Packets can be provoked with a ping to 198.18.0.x.
+- Reversal: Phase 05/06 replace this with real routing.
+
+## D-012 Foreground service type and restart behaviour
+- Chosen: `systemExempted` on Android 14+ (manifest type below), `START_NOT_STICKY`, always call `startForeground` first in `onStartCommand`.
+- Alternatives: `specialUse`; sticky restart.
+- Consequences: after the system kills the service, the user must start it again. Assumption to verify on a device and against Play policy.
+- Reversal: the platform rejects the type, or Phase 08 lockdown needs automatic restart.
+
+## D-013 Coroutines 1.11.0, plain threads for the packet loop
+- Chosen: kotlinx.coroutines 1.11.0 (latest stable seen) for flows and timers; a dedicated daemon thread for the blocking tunnel read, so the pure `core:tun` module needs no dependencies.
+- Alternatives: coroutines for the read loop (blocking IO on a descriptor is awkward to cancel).
+- Reversal: the dispatcher design in Phase 05 prefers coroutines throughout.
+
+## D-014 One network listener
+- Chosen: a process singleton, reference counted; excludes our own VPN network so the result is a valid underlying network. Selection rules live in pure, tested code.
+- Alternatives: separate listeners for the UI and the service (rejected: duplicate listeners, spec 17.2).
+- Reversal: none expected.
+
+## D-015 Controller state is process-global
+- Chosen: `VpnRuntime` object holding a `StateFlow` driven by a pure state machine.
+- Alternatives: bound service with a binder.
+- Consequences: simple, testable; assumes one process.
+- Reversal: a second process is introduced.
+
+## D-016 WireGuard backend (DECIDED 2026-12-14: option C; native side not built)
+- Context: spec 3.1 allows one VpnService; engines must not own the tunnel. The official `wireguard-android` tunnel library cannot serve: its `GoBackend` declares and starts its own nested `VpnService`, creates the tunnel itself and waits for that class to report ready (checked against its source on 2026-12-14). Its JNI methods (`wgTurnOn(ifName, tunFd, settings)` and others) are bound to the `GoBackend` class.
+- Options:
+  - A. Use `GoBackend` as is. Rejected: second VpnService, breaks multi-engine and the kill switch design.
+  - B. Build `wireguard-go` (MIT) ourselves with our own JNI binding, and pass it the tunnel descriptor. Needs Go and the NDK. Simple, but wireguard-go then reads the descriptor directly, which conflicts with the dispatcher's packet ownership (spec 3.5) as soon as a second engine runs.
+  - C. Build `wireguard-go` with a custom in-process tun device that exchanges packets with our dispatcher. Fits the multi-engine design; most work; needs Go, NDK and a small Go wrapper that we maintain.
+- Recommendation: C, with B only as a stopgap for single-engine testing. Needs: Go toolchain, Android NDK, license review for redistribution (wireguard-go MIT, record in LICENSES_AND_NOTICES.md).
+- Decision: owner chose C on 2026-12-14. The Kotlin adapter and bridge contract are written and tested with a fake bridge; the Go wrapper and JNI layer are not built (no Go module access or NDK here). See docs/architecture/wireguard-backend.md.
+- Status: engine runs behind `WireGuardBackend`; `UnavailableWireGuardBackend` reports BACKEND_UNAVAILABLE. Nothing is faked.
+
+## D-017 Engine contract shape
+- Chosen: one `ProtocolEngine` interface (suspend lifecycle, `StateFlow` state, flow of events), typed `EngineResult` and `EngineErrorCode` with redacted messages, an `EngineRegistry` that also serves as the capability registry and refuses engines whose power profile breaks the rules (no automatic keepalive changes, health checks no more often than every 15 s).
+- Alternatives: callbacks; throwing exceptions for errors.
+- Consequences: engines never throw for expected failures; UI branches on codes.
+- Reversal: Phase 05 shows the dispatcher needs different lifecycle hooks.
+
+## D-018 Configuration import policy
+- Chosen: wg-quick text is untrusted input: 64 KiB and 2000-line limits, command directives (`PreUp`, `PostUp`, `PreDown`, `PostDown`) and every unknown key rejected, canonical Base64 keys only, DNS must be IP addresses, MTU 1280 to 1500, messages never include values. Warnings (full tunnel, no keepalive, hostname endpoint resolved outside the tunnel, no DNS, no preshared key) never block.
+- Alternatives: ignore unknown keys like wg-quick.
+- Consequences: some valid wg-quick files (for example `Table`) are rejected until supported.
+- Reversal: owner wants broader wg-quick compatibility; add keys one at a time.
+
+## D-019 Secrets in memory
+- Chosen: `Secret` wrapper whose `toString` is a mask, plus `Redactor` as a safety net for text. Profiles hold keys as `Secret`.
+- Consequences: a profile can be printed or logged without leaking its keys; tests enforce this.
+- Reversal: none expected. Encrypted storage at rest (Keystore) is still to do.
+
+## D-020 Encrypted profile files, not database columns
+- Context: spec 15 wants Room for structured data and Keystore-encrypted sensitive profile data.
+- Chosen: one AES-256-GCM encrypted file per WireGuard profile (name and config together, nothing readable on disk), key in the Android Keystore, profile id bound as authenticated data, atomic writes, strict re-parse on load, corrupt files reported not dropped, ids limited to `[A-Za-z0-9-]` so they cannot form paths.
+- Alternatives: Room with encrypted columns; Jetpack Security Crypto (deprecated).
+- Consequences: no queries across profiles; listing decrypts every file (fine for tens of profiles). A lost Keystore key loses all profiles; they show as corrupt.
+- Reversal: Phase 06/07 need queryable profile metadata; add an index table without secrets then.

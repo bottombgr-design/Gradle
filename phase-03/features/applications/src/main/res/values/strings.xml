@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="applications_title">Applications</string>
+    <string name="applications_empty">No application catalogue yet</string>
+    <string name="applications_empty_detail">This build does not read your installed apps.</string>
+</resources>

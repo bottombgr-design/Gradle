@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rules_title">Rules</string>
+    <string name="rules_notice">No rules are enforced in this build.</string>
+    <string name="rules_none">No rules</string>
+    <string name="rules_scan">Scan exceptions</string>
+    <string name="rules_vpn">VPN exceptions</string>
+    <string name="rules_incoming">Incoming-flow policies</string>
+    <string name="rules_outgoing">Outgoing-flow policies</string>
+    <string name="rules_kill_switch">Kill-switch policies</string>
+    <string name="rules_precedence">Planned precedence</string>
+    <string name="rules_p1">Platform and security constraints</string>
+    <string name="rules_p2">Global kill switch and lockdown</string>
+    <string name="rules_p3">Application block rules</string>
+    <string name="rules_p4">Application route rules</string>
+    <string name="rules_p5">Destination rules</string>
+    <string name="rules_p6">Application default route</string>
+    <string name="rules_p7">Global default route</string>
+</resources>

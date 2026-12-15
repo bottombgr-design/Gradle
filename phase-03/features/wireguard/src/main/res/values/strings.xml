@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wg_title">WireGuard</string>
+    <string name="wg_backend">Connection</string>
+    <string name="wg_no_backend">Cannot connect: the native WireGuard library is not built into this version yet. Profiles can be stored and checked.</string>
+    <string name="wg_backend_ready">Ready to connect</string>
+    <string name="wg_profiles">Profiles</string>
+    <string name="wg_loading">Loading</string>
+    <string name="wg_empty">No profiles</string>
+    <string name="wg_empty_detail">Import a configuration below. It is stored encrypted on this device only.</string>
+    <string name="wg_stored">Stored, encrypted</string>
+    <string name="wg_peers">Peers: %1$d</string>
+    <string name="wg_corrupt_unreadable">Cannot be read from storage</string>
+    <string name="wg_corrupt_decrypt">Cannot be decrypted. It was changed or its key is gone.</string>
+    <string name="wg_corrupt_invalid">Content is not a valid profile</string>
+    <string name="wg_delete">Delete</string>
+    <string name="wg_import">Import profile</string>
+    <string name="wg_name">Profile name</string>
+    <string name="wg_config">Paste configuration</string>
+    <string name="wg_import_hint">The text stays in memory only and is cleared after a successful import. Commands in a configuration are never run.</string>
+    <string name="wg_import_action">Import</string>
+    <string name="wg_imported">Imported and saved</string>
+    <string name="wg_rejected">Not imported</string>
+    <string name="wg_log">Log</string>
+    <string name="wg_log_hint">Kept in memory only, cleared when the app is closed. Secrets are masked when entries are added.</string>
+    <string name="wg_log_empty">No events yet</string>
+    <string name="wg_log_refresh">Refresh</string>
+    <string name="wg_log_clear">Clear</string>
+    <string name="wg_log_line">%1$s: %2$s</string>
+    <string name="wg_line">Line %1$d: %2$s</string>
+</resources>

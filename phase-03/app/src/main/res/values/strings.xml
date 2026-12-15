@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Network Platform</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_engines">Engines</string>
+    <string name="nav_scanner">Scanner</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_more">More</string>
+    <string name="nav_traffic">Traffic</string>
+    <string name="nav_rules">Rules</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_back_to_more">Back to More</string>
+    <string name="nav_back_to_engines">Back to Engines</string>
+</resources>

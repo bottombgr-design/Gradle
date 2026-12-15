@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="traffic_title">Traffic</string>
+    <string name="traffic_live">Live</string>
+    <string name="traffic_history">History</string>
+    <string name="traffic_destinations">Destinations</string>
+    <string name="traffic_applications">Applications</string>
+    <string name="traffic_dns">DNS</string>
+    <string name="traffic_empty">No traffic records</string>
+    <string name="traffic_empty_detail">Traffic monitoring is not implemented, so nothing is being recorded.</string>
+</resources>

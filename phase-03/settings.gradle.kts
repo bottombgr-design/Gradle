@@ -1,0 +1,37 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "network-platform"
+
+include(":app")
+include(":core:common")
+include(":core:tun")
+include(":core:network-state")
+include(":core:vpn-service")
+include(":core:security")
+include(":core:engine-api")
+include(":engines:wireguard")
+include(":data:encrypted-config")
+include(":design-system:theme")
+include(":design-system:components")
+include(":features:dashboard")
+include(":features:vpn-engines")
+include(":features:scanner")
+include(":features:applications")
+include(":features:traffic")
+include(":features:rules")
+include(":features:settings")
+include(":features:wireguard")

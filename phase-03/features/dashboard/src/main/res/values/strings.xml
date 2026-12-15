@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboard_title">Dashboard</string>
+    <string name="dashboard_not_measured">Not measured</string>
+    <string name="dashboard_not_available">Not available in this build</string>
+    <string name="dashboard_vpn">VPN controller</string>
+    <string name="dashboard_monitor">Local Monitor</string>
+    <string name="dashboard_kill_switch">Kill switch</string>
+    <string name="dashboard_network">Network type</string>
+    <string name="dashboard_upload">Upload rate</string>
+    <string name="dashboard_download">Download rate</string>
+    <string name="dashboard_latency">Latency</string>
+    <string name="dashboard_loss">Packet loss</string>
+    <string name="dashboard_alerts">Recent alerts</string>
+    <string name="dashboard_no_alerts">No alerts</string>
+    <string name="dashboard_no_alerts_detail">Alerting is not implemented yet, so nothing is being watched.</string>
+    <string name="vpn_stopped">Stopped</string>
+    <string name="vpn_starting">Starting</string>
+    <string name="vpn_running_test">Test tunnel running. No traffic is protected.</string>
+    <string name="vpn_stopping">Stopping</string>
+    <string name="vpn_failed">Failed: %1$s</string>
+    <string name="vpn_packets">Test-range packets seen: %1$d (invalid: %2$d)</string>
+    <string name="vpn_test_explanation">The test tunnel captures reserved test addresses only. Your other traffic is not affected.</string>
+    <string name="vpn_action_start">Start test tunnel</string>
+    <string name="vpn_action_stop">Stop test tunnel</string>
+    <string name="vpn_action_retry">Try again</string>
+    <string name="failure_permission_denied">VPN permission was not granted</string>
+    <string name="failure_revoked">VPN permission was revoked</string>
+    <string name="failure_configuration">The tunnel configuration was rejected</string>
+    <string name="failure_establish">The tunnel could not be created</string>
+    <string name="failure_io">Reading from the tunnel failed</string>
+    <string name="failure_service_stopped">The system stopped the VPN service</string>
+    <string name="failure_unexpected">Unexpected error</string>
+    <string name="network_none">No network</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Cellular</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_other">Other network</string>
+    <string name="network_validated">Internet access confirmed by Android</string>
+    <string name="network_not_validated">Internet access not confirmed by Android</string>
+</resources>
