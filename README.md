@@ -70,3 +70,6 @@ WireGuard profiles can be parsed, validated and exported, and the engine follows
 contract, but **WireGuard cannot connect**. Option C is decided (`DECISIONS.md` D-016): wireguard-go
 in process. The Kotlin adapter is written and tested against a fake bridge; the Go wrapper, JNI layer and
 NDK build are not built yet (see `docs/architecture/wireguard-backend.md`). The Engines screen shows this honestly.
+
+## Continuous integration
+`.github/workflows/android.yml` builds the debug APK and the instrumented-test APK, runs the JVM unit tests and lint on every push and pull request. It is the first real build of this project: the code was written in an environment with no Android SDK or Gradle dependency access, so expect first-run errors and report them. The workflow does not run instrumented tests on an emulator yet.

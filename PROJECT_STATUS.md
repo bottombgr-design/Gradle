@@ -17,6 +17,7 @@ The native module described in `docs/architecture/wireguard-backend.md`: Go wrap
 Then: replace the three fail-closed placeholders in `AppContainer` (not-loaded bridge, resolver, socket protector) together with the real JNI bridge and the VpnService hook-up; instrumented tests; a controlled test server.
 
 ## Build status
+The project lives at the repository root (it was first uploaded under `phase-03/`, which kept CI from running). The first CI run on GitHub will be its first Android build.
 Not run. The authoring environment's network settings reject dl.google.com,
 maven.google.com, repo1.maven.org, plugins.gradle.org and services.gradle.org,
 and it has no Android SDK or emulator.
