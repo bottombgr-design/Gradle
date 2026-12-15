@@ -48,7 +48,7 @@ class NetworkPlatformVpnService : VpnService() {
 
     private fun enterForeground() {
         val type = if (Build.VERSION.SDK_INT >= 34) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         } else {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST
         }

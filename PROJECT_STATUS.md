@@ -55,7 +55,7 @@ No access to Android build dependencies, an emulator, or a device from the autho
 - No release signing or shrinking.
 - The tunnel captures only reserved test ranges, discards what it reads and protects nothing. This is deliberate until forwarding exists (Phase 03 onward).
 - `BoundedPacketQueue`, `PacketWriter` and `ProtectedSocketHelper` are built and (where pure) tested but not yet used by the service.
-- Unverified platform assumptions, to check on a device: (1) the `systemExempted` foreground-service type is accepted for this VPN service on Android 14+, and may need Play Console justification; (2) closing the tunnel descriptor wakes the blocked reader thread (tested only with a fake stream; `VpnServiceTest` checks this on a device); (3) `appops ... ACTIVATE_VPN` works for the test grant.
+- Unverified platform assumptions, to check on a device: (1) the `specialUse` foreground-service type starts this VPN service on Android 14+ (changed from `systemExempted` after the first CI lint failure, D-012), and Play Console review of the declared use case; (2) closing the tunnel descriptor wakes the blocked reader thread (tested only with a fake stream; `VpnServiceTest` checks this on a device); (3) `appops ... ACTIVATE_VPN` works for the test grant.
 - Always-on VPN and lockdown start the service but are not otherwise integrated (Phase 08). A restart with no command does not recreate a tunnel; process death ends the tunnel and the app starts at Stopped.
 - No structured redacted logging or audit events yet (Phases 08 and 10).
 - Header checksums are not verified, and IPv6 extension headers are reported as the next-header value.
