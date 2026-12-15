@@ -74,6 +74,7 @@ class VpnServiceTest {
     private fun waitFor(state: VpnState) {
         val deadline = System.currentTimeMillis() + 10_000
         while (VpnRuntime.status.value.state != state && System.currentTimeMillis() < deadline) Thread.sleep(50)
-        assertEquals(state, VpnRuntime.status.value.state)
+        val status = VpnRuntime.status.value
+        assertEquals("waiting for $state, status is $status", state, status.state)
     }
 }
