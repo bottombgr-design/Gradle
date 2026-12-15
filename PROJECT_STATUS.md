@@ -17,7 +17,7 @@ The native module described in `docs/architecture/wireguard-backend.md`: Go wrap
 Then: replace the three fail-closed placeholders in `AppContainer` (not-loaded bridge, resolver, socket protector) together with the real JNI bridge and the VpnService hook-up; instrumented tests; a controlled test server.
 
 ## Build status
-The project lives at the repository root (it was first uploaded under `phase-03/`, which kept CI from running). CI on GitHub (2026-12-15) built the debug APK and test APK, ran the JVM unit tests and lint, and ran the instrumented tests on an API 36 emulator: all passed after the foreground-service-type fix. Whether `VpnServiceTest` skipped itself is not yet known (reports are now uploaded).
+The project lives at the repository root (it was first uploaded under `phase-03/`, which kept CI from running). CI on GitHub (2026-12-15) built the debug APK and test APK, ran the JVM unit tests and lint, and ran the instrumented tests on an API 36 emulator: all passed after the foreground-service-type fix. `VpnServiceTest` first ran for real after two test and service fixes (below): the earlier green run had skipped its main test.
 The authoring environment itself cannot build: its network settings reject dl.google.com,
 maven.google.com, repo1.maven.org, plugins.gradle.org and services.gradle.org,
 and it has no Android SDK or emulator.
@@ -55,7 +55,8 @@ No access to Android build dependencies, an emulator, or a device from the autho
 - No release signing or shrinking.
 - The tunnel captures only reserved test ranges, discards what it reads and protects nothing. This is deliberate until forwarding exists (Phase 03 onward).
 - `BoundedPacketQueue`, `PacketWriter` and `ProtectedSocketHelper` are built and (where pure) tested but not yet used by the service.
-- Unverified platform assumptions, to check on a device: (1) the `specialUse` foreground-service type starts this VPN service on Android 14+ (changed from `systemExempted` after the first CI lint failure, D-012), and Play Console review of the declared use case; (2) closing the tunnel descriptor wakes the blocked reader thread (tested only with a fake stream; `VpnServiceTest` checks this on a device); (3) `appops ... ACTIVATE_VPN` works for the test grant.
+- Verified in CI on an API 36 x86_64 Google APIs emulator (not a physical device, not other API levels): the `specialUse` foreground type starts the VPN service; start/stop reach RUNNING/STOPPED; three start/stop cycles leave no reader thread and no extra descriptors (this also shows closing the descriptor wakes the reader); the `appops ... ACTIVATE_VPN` grant works when the test waits for it. Still unverified: physical devices, API 29-35 and 37, Play Console review of the `specialUse` justification, and revocation by the system.
+- Bug found by CI and fixed: a queued `stopSelf()` destroyed a service restarted after it; the service now uses `stopSelf(startId)` (D-012).
 - Always-on VPN and lockdown start the service but are not otherwise integrated (Phase 08). A restart with no command does not recreate a tunnel; process death ends the tunnel and the app starts at Stopped.
 - No structured redacted logging or audit events yet (Phases 08 and 10).
 - Header checksums are not verified, and IPv6 extension headers are reported as the next-header value.
