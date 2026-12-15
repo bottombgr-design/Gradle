@@ -78,6 +78,7 @@ All dated 2026-12-11.
 ## D-012 Foreground service type and restart behaviour
 - Chosen: `specialUse` on Android 14+ with the declared use-case property, `START_NOT_STICKY`, always call `startForeground` first in `onStartCommand`.
 - Alternatives: `systemExempted` (first choice; the Android docs list VPN apps configured in Settings, but CI lint on 2026-12-15 requires exact-alarm permissions with it, and the platform throws if the criteria are not met, which could not be tested); sticky restart.
+- Stopping uses `stopSelf(startId)`, never plain `stopSelf()`: CI showed a queued stop destroying a service that had just been restarted.
 - Consequences: after the system kills the service, the user must start it again. The use-case text is reviewed in the Play Console. Verify on a device that the service starts.
 - Reversal: the platform rejects the type, Play rejects the justification, or Phase 08 lockdown needs automatic restart.
 

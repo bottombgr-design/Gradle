@@ -33,6 +33,7 @@ class NetworkPlatformVpnService : VpnService() {
     private var session: TunSession? = null
     private var scope: CoroutineScope? = null
     private var networks: NetworkStateObserver? = null
+    private var lastStartId = 0
 
     override fun onCreate() {
         super.onCreate()
@@ -40,6 +41,7 @@ class NetworkPlatformVpnService : VpnService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         Log.i(TAG, "onStartCommand ${System.identityHashCode(this)} action=${intent?.action} hasSession=${session != null} state=${VpnRuntime.status.value.state}")
         // A service started with startForegroundService must enter the foreground quickly,
         // whatever the command turns out to be.
@@ -64,7 +66,9 @@ class NetworkPlatformVpnService : VpnService() {
 
     private fun leaveForeground() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // Stop only if no newer start request exists. A plain stopSelf() would destroy a service
+        // that was restarted after this stop was queued (found by VpnServiceTest in CI).
+        stopSelf(lastStartId)
     }
 
     private fun startTunnel() {
