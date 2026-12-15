@@ -45,7 +45,12 @@ jobs:
           api-level: 36
           arch: x86_64
           target: google_apis
-          script: ./gradlew :app:connectedDebugAndroidTest
+          script: |
+            ./gradlew :app:connectedDebugAndroidTest || touch gradle-failed.marker
+            adb logcat -d -s NpVpn:V AndroidRuntime:E ActivityManager:W > vpn-logcat.txt
+      - name: Print VPN service log
+        if: always()
+        run: cat vpn-logcat.txt || true
       - name: Print instrumented test results
         if: always()
         run: |
@@ -71,3 +76,6 @@ jobs:
             app/build/reports/androidTests
             app/build/outputs/androidTest-results
           if-no-files-found: warn
+      - name: Fail if the instrumented tests failed
+        if: always()
+        run: test ! -f gradle-failed.marker

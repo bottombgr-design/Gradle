@@ -7,6 +7,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +34,13 @@ class NetworkPlatformVpnService : VpnService() {
     private var scope: CoroutineScope? = null
     private var networks: NetworkStateObserver? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        Log.i(TAG, "onCreate ${System.identityHashCode(this)}")
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Log.i(TAG, "onStartCommand ${System.identityHashCode(this)} action=${intent?.action} hasSession=${session != null} state=${VpnRuntime.status.value.state}")
         // A service started with startForegroundService must enter the foreground quickly,
         // whatever the command turns out to be.
         enterForeground()
@@ -138,6 +145,7 @@ class NetworkPlatformVpnService : VpnService() {
     }
 
     private fun fail(failure: VpnFailure) {
+        Log.w(TAG, "fail $failure")
         releaseResources()
         VpnRuntime.dispatch(VpnEvent.Failed(failure))
         leaveForeground()
@@ -161,13 +169,17 @@ class NetworkPlatformVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        // Only this instance's own tunnel counts. The controller state is process-wide, so a
+        // late onDestroy of an instance that already stopped must not fail a newer start.
+        val ownedTunnel = session != null
+        Log.i(TAG, "onDestroy ${System.identityHashCode(this)} ownedTunnel=$ownedTunnel state=${VpnRuntime.status.value.state}")
         releaseResources()
-        // Reaching here while the controller still says active means the system ended us.
-        VpnRuntime.dispatch(VpnEvent.Failed(VpnFailure.SERVICE_STOPPED_UNEXPECTEDLY))
+        if (ownedTunnel) VpnRuntime.dispatch(VpnEvent.Failed(VpnFailure.SERVICE_STOPPED_UNEXPECTEDLY))
         super.onDestroy()
     }
 
     companion object {
+        const val TAG = "NpVpn"
         const val ACTION_START = "org.netplatform.android.action.START_TUNNEL"
         const val ACTION_STOP = "org.netplatform.android.action.STOP_TUNNEL"
         private const val COUNTER_INTERVAL_MILLIS = 1_000L
