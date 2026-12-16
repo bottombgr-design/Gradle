@@ -42,6 +42,38 @@ jobs:
         working-directory: native/wireguard
         run: go test -race -count=1 -v ./internal/...
 
+  interop-kernel:
+    runs-on: ubuntu-latest
+    needs: go-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Install WireGuard tools and create a kernel peer
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq wireguard-tools
+          sudo modprobe wireguard || true
+          OUR_PRIV=$(wg genkey); OUR_PUB=$(echo "$OUR_PRIV" | wg pubkey)
+          PEER_PRIV=$(wg genkey); PEER_PUB=$(echo "$PEER_PRIV" | wg pubkey)
+          echo "$PEER_PRIV" | sudo tee /tmp/peer.key >/dev/null
+          sudo ip link add np-peer type wireguard
+          sudo ip addr add 10.9.0.2/24 dev np-peer
+          sudo wg set np-peer listen-port 51821 private-key /tmp/peer.key peer "$OUR_PUB" allowed-ips 10.9.0.1/32
+          sudo ip link set np-peer up
+          sudo wg show np-peer | sed -e 's/^\(  *private key:\).*/\1 (hidden)/'
+          echo "::add-mask::$OUR_PRIV"
+          echo "NP_INTEROP_PRIVATE=$OUR_PRIV" >> "$GITHUB_ENV"
+          echo "NP_INTEROP_PEER_PUB=$PEER_PUB" >> "$GITHUB_ENV"
+          echo "NP_INTEROP_PEER_PORT=51821" >> "$GITHUB_ENV"
+      - name: Interoperability test against the kernel implementation
+        working-directory: native/wireguard
+        run: go test -count=1 -v -run TestInteropWithKernelWireGuard ./internal/tunnel/
+      - name: Kernel peer counters
+        if: always()
+        run: sudo wg show np-peer transfer
+
   android-libs:
     runs-on: ubuntu-latest
     needs: go-test
