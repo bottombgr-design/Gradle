@@ -1,36 +1,52 @@
-# WireGuard backend (option C): design and remaining native work
+# WireGuard backend (option C)
 
-Status: the Kotlin side is written and tested against a fake bridge. The native side is **not built**:
-this session cannot reach the wireguard-go sources or an Android NDK.
+Status (2026-12-16): the native library is built and tested; it is **not yet connected to the VPN service**.
+`AppContainer` still uses fail-closed placeholders, so WireGuard cannot connect in the app.
 
 ## Why not the official Android library
-`GoBackend` starts its own `VpnService` and creates its own tunnel (see DECISIONS.md D-016).
-This application owns one `VpnService` and one tunnel, so wireguard-go is embedded directly.
+`GoBackend` starts its own `VpnService` and creates its own tunnel (DECISIONS.md D-016). This application owns one
+`VpnService` and one tunnel, so wireguard-go is embedded directly.
 
 ## Shape
 ```
-dispatcher --IpPacketPort--> WireGuardNativeBackend --NativeWireGuardBridge (JNI)--> Go wrapper --> wireguard-go
-                                                                                      custom tun.Device (queues, no fd)
+dispatcher --IpPacketPort--> WireGuardNativeBackend --NativeWireGuardBridge--> JniWireGuardBridge (Kotlin, JNI)
+   (engines/wireguard, JVM, unit-tested)                 (engines/wireguard-native, Android)
+                                         libnpwg.so:  lib/jni.c --> lib/main.go (C exports) --> internal/tunnel
+                                                                         wireguard-go device
+                                                                         queueTun   (bounded packet queues, no fd)
+                                                                         protectedBind (UDP, protect before bind)
 ```
-Kotlin (done, in `engines/wireguard`): `WireGuardUapi` (profile to configuration text, statistics parsing),
-`NativeWireGuardBridge` (contract), `WireGuardNativeBackend` (resolve endpoints, start, protect sockets,
-tear down on failure, statistics), `IpPacketPort` (in `core/engine-api`).
+- `native/wireguard/internal/tunnel` (pure Go, tested on the CI host with a real two-peer handshake over loopback):
+  - `queueTun`: a `tun.Device` over two bounded queues (256 packets). `Inject` feeds packets in, `Extract` takes
+    decrypted packets out. Neither blocks the caller indefinitely. Overflow is dropped and counted.
+  - `protectedBind`: a UDP `conn.Bind`. Each socket is passed to the protect callback inside the socket's
+    `Control` hook, before it binds. If protect fails the bind fails, `New` returns `ErrProtect`, and everything opened
+    so far is closed. No unprotected socket ever exists. (The standard bind has no such hook.)
+  - `Tunnel.Stats` returns only public statistics lines. wireguard-go's own status output contains the private key,
+    so it never leaves the Go package.
+  - Errors carry no configuration text.
+- `native/wireguard/lib`: C exports (`np_wg_*`) and the JNI adapter, built as one `libnpwg.so` per ABI by
+  `native/wireguard/build-android.sh` (Go c-shared, NDK clang, API 29, 16 KiB page alignment, `-trimpath`).
+- `engines/wireguard-native`: `JniWireGuardBridge` loads the library; if it is missing it reports "not loaded".
+- Kotlin `NativeCallbacks.protect` is called from Go threads (attached to the JVM once per thread);
+  `WireGuardNativeBackend` forwards it to the `DescriptorProtector` supplied by the VPN service.
 
-## To build (needs Go, the Android NDK, network access to the wireguard-go module)
-1. Pin a wireguard-go release. Record version and license (MIT) in LICENSES_AND_NOTICES.md.
-2. Go wrapper package, built as a c-shared library per ABI (arm64-v8a, armeabi-v7a, x86_64, x86):
-   - a `tun.Device` whose `Read` takes packets from a bounded queue filled by `writeToTunnel`, and whose
-     `Write` puts decrypted packets on a bounded queue drained by `readFromTunnel`; `Close` releases blocked callers;
-   - `turnOn(uapiConfig, mtu)`: create the device and `device.Device`, apply the configuration with `IpcSet`, bring it up;
-   - `turnOff`, `socketDescriptors` (the UDP socket descriptors, as `GoBackend` obtains them), `currentConfig` (`IpcGet`).
-   The recent wireguard-go `tun.Device` interface uses batched reads and writes; check the pinned version.
-3. JNI layer in C mapping those functions to a Kotlin class implementing `NativeWireGuardBridge`
-   (error codes to `BridgeError`, no secrets in messages, no logging of configuration text).
-4. Gradle: CMake or a Gradle task that runs `go build -buildmode=c-shared` with the NDK clang; reproducible builds
-   with a pinned Go version and `-trimpath`.
-5. Instrumented tests against a controlled WireGuard server; confirm handshake, statistics, protected sockets, teardown.
+## Pinned version
+wireguard-go `v0.0.0-20261024220952-b3bc704ef0ee` (MIT). `native/wireguard/go.sum` is committed; CI fails if
+`go mod tidy` would change `go.mod` or `go.sum`.
 
-## Not verified
-The configuration key names in `WireGuardUapi` follow the cross-platform protocol from memory of its documentation.
-Check each against the pinned version. Hostname resolution before start uses the resolver supplied by the service
-(it must use the underlying network, not the tunnel).
+## Verified
+- Interop (CI job `interop-kernel`): the Linux kernel WireGuard peer on the runner completes a handshake with our library and answers an ICMP echo. On Ubuntu 26.04 the job runs an unconfined copy of `wg` because the distribution's AppArmor profile blocks it from reading key input; this affects only the test setup.
+- Go: handshake and packet exchange both ways, protect called before use, protect failure leaves no socket,
+  bad configuration rejected without quoting it, close is idempotent and unblocks readers, queues bounded
+  (`go test -race`, CI).
+- Cross-compile for arm64-v8a, armeabi-v7a, x86_64, x86 (CI); JNI and `np_wg_*` symbols exported; load segments 16 KiB aligned.
+- On an API 36 emulator through the real JNI layer: see `WireGuardJniTest` and PROJECT_STATUS.md for the latest result.
+
+## Not done
+1. Wire `WireGuardNativeBackend` into `NetworkPlatformVpnService`/the dispatcher: a `DescriptorProtector` over
+   `VpnService.protect(int)`, an `EndpointResolver` that uses the underlying network, and the packet pump between
+   the system tunnel and `IpPacketPort` (Phase 05 dispatcher).
+2. Wider interoperability: the kernel test covers handshake and one echo over IPv4. Not covered: rekeying, roaming, IPv6 endpoints, MTU edge cases, sustained traffic.
+3. Real-device and other-ABI runs; battery and keepalive behaviour (Phase 09).
+4. Linked third-party licenses: confirm from the CI listing before shipping a release (LICENSES_AND_NOTICES.md).

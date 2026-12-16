@@ -18,16 +18,26 @@ class WireGuardNativeBackendTest {
         override var isLoaded = true
         override val nativeVersion = "native-test"
         var result: BridgeResult = BridgeResult.Started(7)
-        var sockets = 11 to 12
+        var socketsToProtect = listOf(11, 12)
+        var nativeLog: Pair<Int, String>? = null
         var config: String? = "rx_bytes=5\ntx_bytes=6\nlast_handshake_time_sec=100\nlast_handshake_time_nsec=0"
         val turnedOn = mutableListOf<String>()
         val turnedOff = mutableListOf<Int>()
         var mtuSeen = 0
         val sent = mutableListOf<Int>()
-        override fun turnOn(uapiConfig: String, mtu: Int): BridgeResult { turnedOn += uapiConfig; mtuSeen = mtu; return result }
+        override fun turnOn(uapiConfig: String, mtu: Int, callbacks: NativeCallbacks): BridgeResult {
+            turnedOn += uapiConfig
+            mtuSeen = mtu
+            nativeLog?.let { callbacks.log(it.first, it.second) }
+            if (result is BridgeResult.Started) {
+                for (fd in socketsToProtect) {
+                    if (!callbacks.protect(fd)) return BridgeResult.Failed(BridgeError.PROTECT_FAILED, "A WireGuard socket could not be protected from the VPN")
+                }
+            }
+            return result
+        }
         override fun turnOff(handle: Int) { turnedOff += handle }
-        override fun socketDescriptors(handle: Int) = sockets
-        override fun currentConfig(handle: Int) = config
+        override fun statistics(handle: Int) = config
         override fun writeToTunnel(handle: Int, packet: ByteArray, length: Int): Boolean { sent += length; return true }
         override fun readFromTunnel(handle: Int, buffer: ByteArray, timeoutMillis: Long) = 0
     }
@@ -83,6 +93,7 @@ class WireGuardNativeBackendTest {
         listOf(
             BridgeError.INVALID_CONFIGURATION to EngineErrorCode.INVALID_CONFIGURATION,
             BridgeError.TUNNEL_FAILURE to EngineErrorCode.RESOURCE_LIMIT,
+            BridgeError.PROTECT_FAILED to EngineErrorCode.INTERNAL,
             BridgeError.INTERNAL to EngineErrorCode.INTERNAL,
         ).forEach { (e, code) ->
             bridge.result = BridgeResult.Failed(e, leaky)
@@ -94,21 +105,33 @@ class WireGuardNativeBackendTest {
     }
 
     @Test
-    fun anUnprotectableSocketTearsTheTunnelDown() = runBlocking {
+    fun anUnprotectableSocketFailsTheStartAndLeavesNothingRunning() = runBlocking {
         protectOk = false
         val b = backend()
         val r = b.start(profile) as EngineResult.Failure
         assertEquals(EngineErrorCode.INTERNAL, r.error.code)
-        assertEquals(listOf(7), bridge.turnedOff)
+        assertTrue(r.error.message.contains("protected"))
+        assertEquals(listOf(11), protectedFds) // stops at the first refusal
+        assertTrue(bridge.turnedOff.isEmpty()) // the native side releases its own resources
         assertNull(b.packetPort)
         assertNull(b.statistics())
     }
 
     @Test
-    fun missingSocketsAreSkippedNotProtected() = runBlocking {
-        bridge.sockets = -1 to 12
+    fun everySocketIsPassedToTheProtector() = runBlocking {
         assertTrue(backend().start(profile) is EngineResult.Success)
-        assertEquals(listOf(12), protectedFds)
+        assertEquals(listOf(11, 12), protectedFds)
+    }
+
+    @Test
+    fun nativeLogLinesAreRedactedIntoTheLog() = runBlocking {
+        val hex = WireGuardUapi.hex(TestProfiles.PRIVATE)
+        bridge.nativeLog = 1 to "peer failed private_key=$hex"
+        val b = backend()
+        b.start(profile)
+        val text = b.log.exportText()
+        assertTrue(text.contains("native:"))
+        assertFalse(text.contains(hex))
     }
 
     @Test

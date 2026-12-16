@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | `.gitattributes` | 00 | Line endings | Complete | Reviewed 2026-12-11 | - |
 | `.github/workflows/android.yml` | 00, 01, 02, 03 | CI build and emulator tests | In progress | Parses; not resolved | - |
+| `.github/workflows/native-probe.yml` | 03 | One-off probe of wireguard-go interfaces | Complete | Run once; can be deleted | - |
+| `.github/workflows/native.yml` | 03 | Go tests and NDK build | Complete | Run in CI | - |
 | `.gitignore` | 00 | Excludes caches and secrets | Complete | Reviewed 2026-12-11 | - |
 | `DECISIONS.md` | 00, 01, 02, 03 | Decision log | Complete | Parses; not resolved | - |
 | `FILE_MANIFEST.md` | 00, 01, 02 | This manifest | Complete | Reviewed 2026-12-11 | - |
@@ -15,6 +17,7 @@
 | `app/src/androidTest/kotlin/org/netplatform/android/NavigationTest.kt` | 01 | NavigationTest | In progress | Syntax only 2026-12-11; not built | Self (not run) |
 | `app/src/androidTest/kotlin/org/netplatform/android/ThemeSelectionTest.kt` | 00, 01 | Launch and theme persistence tests | In progress | Syntax only 2026-12-11; not built | Self (not run) |
 | `app/src/androidTest/kotlin/org/netplatform/android/VpnServiceTest.kt` | 02 | VpnServiceTest | In progress | Syntax only 2026-12-13; not built | Self (not run) |
+| `app/src/androidTest/kotlin/org/netplatform/android/WireGuardJniTest.kt` | 03 | JNI test on the emulator | Complete | CI | - |
 | `app/src/main/AndroidManifest.xml` | 00, 01, 02 | Manifest, no permissions | In progress | XML parses 2026-12-13; not built | ThemeSelectionTest (not run) |
 | `app/src/main/kotlin/org/netplatform/android/MainActivity.kt` | 00, 01, 02, 03 | Entry activity, system bars | In progress | Syntax only 2026-12-15; not built | ThemeSelectionTest (not run) |
 | `app/src/main/kotlin/org/netplatform/android/NetworkPlatformApplication.kt` | 00, 01 | Application class | In progress | Syntax only 2026-12-11; not built | ThemeSelectionTest (not run) |
@@ -116,6 +119,9 @@
 | `design-system/theme/src/main/kotlin/org/netplatform/designsystem/theme/Theme.kt` | 00, 01 | App theme | In progress | Syntax, contrast 2026-12-11; not built | ThemeSelectionTest (not run) |
 | `design-system/theme/src/main/kotlin/org/netplatform/designsystem/theme/Type.kt` | 01 | Type | In progress | Syntax only 2026-12-11; not built | - |
 | `docs/architecture/wireguard-backend.md` | 03 | Design of option C and the unbuilt native work | In progress | Written; native side not built | - |
+| `engines/wireguard-native/build.gradle.kts` | 03 | Android module for the JNI bridge and libraries | Complete | Built in CI | - |
+| `engines/wireguard-native/consumer-rules.pro` | 03 | Keep rules for JNI | Complete | Not exercised (no minified build yet) | - |
+| `engines/wireguard-native/src/main/kotlin/org/netplatform/engines/wireguard/JniWireGuardBridge.kt` | 03 | JNI bridge | Complete | WireGuardJniTest, CI | - |
 | `engines/wireguard/build.gradle.kts` | 03 | Module build | In progress | Not built | - |
 | `engines/wireguard/src/main/kotlin/org/netplatform/engines/wireguard/NativeWireGuard.kt` | 03 | NativeWireGuardBridge interface, packet port | Complete | Compiled with -Werror and passed (Kotlin 2.0.21, local) 2026-12-15; not built with the pinned toolchain | - |
 | `engines/wireguard/src/main/kotlin/org/netplatform/engines/wireguard/NotLoadedWireGuardBridge.kt` | 03 | NotLoadedWireGuardBridge | Complete | Compiled with -Werror and passed (Kotlin 2.0.21, local) 2026-12-15; not built with the pinned toolchain | - |
@@ -169,6 +175,18 @@
 | `gradle/wrapper/gradle-wrapper.properties` | 00 | Gradle distribution pin | In progress | Generated; not run | - |
 | `gradlew.bat` | 00 | Wrapper script, Windows | In progress | Generated; not run | - |
 | `gradlew` | 00 | Wrapper script, Unix | In progress | Starts; download blocked | - |
+| `native/wireguard/build-android.sh` | 03 | Builds libnpwg.so per ABI | Complete | Run in CI | - |
+| `native/wireguard/go.mod` | 03 | Go module, pinned wireguard-go | Complete | CI: go mod tidy clean | - |
+| `native/wireguard/go.sum` | 03 | Go module checksums | Complete | CI: go mod verify | - |
+| `native/wireguard/internal/tunnel/bind.go` | 03 | UDP bind that protects sockets before bind | Complete | Go tests, CI | - |
+| `native/wireguard/internal/tunnel/interop_test.go` | 03 | Interop test against the kernel peer | Complete | Run in CI (`interop-kernel`); skipped elsewhere | - |
+| `native/wireguard/internal/tunnel/tundev.go` | 03 | In-memory tun device | Complete | Go tests, CI | - |
+| `native/wireguard/internal/tunnel/tunnel.go` | 03 | Tunnel, filtered statistics | Complete | Go tests, CI | - |
+| `native/wireguard/internal/tunnel/tunnel_test.go` | 03 | Go tests | Complete | go test -race, CI | - |
+| `native/wireguard/internal/tunnel/util.go` | 03 | Helper | Complete | Go vet, CI | - |
+| `native/wireguard/lib/jni.c` | 03 | JNI adapter | Complete | Cross-compiled in CI; exercised by WireGuardJniTest | - |
+| `native/wireguard/lib/main.go` | 03 | C exports of the library | Complete | Cross-compiled in CI; exercised by WireGuardJniTest | - |
+| `native/wireguard/lib/np_wg.h` | 03 | C callback types | Complete | Cross-compiled in CI | - |
 | `settings.gradle.kts` | 00, 01, 02, 03 | Module list, repositories | In progress | Parses; not resolved | - |
 
 Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no files.

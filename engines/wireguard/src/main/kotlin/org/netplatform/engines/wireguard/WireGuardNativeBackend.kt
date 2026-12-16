@@ -14,8 +14,9 @@ import org.netplatform.core.engineapi.UnavailableReason
 
 /**
  * Runs WireGuard through a [NativeWireGuardBridge]. It checks what it can: endpoints are
- * resolved before the tunnel starts, every socket the engine opens is protected or the
- * tunnel is torn down again, and failures never leave a half-started engine behind.
+ * resolved before the tunnel starts, every socket the engine opens is protected before it
+ * binds (the native side refuses to start otherwise), and failures never leave a half-started
+ * engine behind.
  */
 class WireGuardNativeBackend(
     private val bridge: NativeWireGuardBridge,
@@ -63,9 +64,18 @@ class WireGuardNativeBackend(
             endpoints[index] = if (':' in ip) "[$ip]:${endpoint.port}" else "$ip:${endpoint.port}"
         }
 
+        val callbacks = object : NativeCallbacks {
+            // Runs on native threads, before the socket binds. A false answer fails the start.
+            override fun protect(fd: Int): Boolean = protector.protect(fd)
+
+            override fun log(level: Int, message: String) {
+                log.add(if (level >= 1) LogLevel.ERROR else LogLevel.DEBUG, SOURCE, "native: $message", secrets)
+            }
+        }
         val started = bridge.turnOn(
             WireGuardUapi.build(profile, endpoints),
             profile.iface.mtu ?: DEFAULT_MTU,
+            callbacks,
         )
         val newHandle = when (started) {
             is BridgeResult.Started -> started.handle
@@ -73,18 +83,12 @@ class WireGuardNativeBackend(
                 when (started.error) {
                     BridgeError.INVALID_CONFIGURATION -> EngineErrorCode.INVALID_CONFIGURATION
                     BridgeError.TUNNEL_FAILURE -> EngineErrorCode.RESOURCE_LIMIT
+                    // An unprotected socket would send its own packets back into the tunnel.
+                    BridgeError.PROTECT_FAILED -> EngineErrorCode.INTERNAL
                     BridgeError.INTERNAL -> EngineErrorCode.INTERNAL
                 },
                 started.detail,
             )
-        }
-
-        val (v4, v6) = bridge.socketDescriptors(newHandle)
-        val unprotected = listOf(v4, v6).filter { it >= 0 }.any { !protector.protect(it) }
-        if (unprotected) {
-            // An unprotected socket would send its own packets back into the tunnel.
-            bridge.turnOff(newHandle)
-            return fail(EngineErrorCode.INTERNAL, "A WireGuard socket could not be protected from the VPN")
         }
         synchronized(lock) { handle = newHandle }
         log.add(LogLevel.INFO, SOURCE, "Tunnel started")
@@ -100,7 +104,7 @@ class WireGuardNativeBackend(
 
     override fun statistics(): EngineStatistics? {
         val current = synchronized(lock) { handle } ?: return null
-        val text = bridge.currentConfig(current) ?: return null
+        val text = bridge.statistics(current) ?: return null
         val stats = WireGuardUapi.parseStatistics(text, clock())
         return EngineStatistics(stats.receivedBytes, stats.sentBytes, stats.lastHandshakeAtMillis)
     }

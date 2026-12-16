@@ -1,0 +1,110 @@
+name: native
+on:
+  push:
+    branches: [feature/wireguard-native]
+    paths: ['native/**', '.github/workflows/native.yml']
+  pull_request:
+    paths: ['native/**', '.github/workflows/native.yml']
+  workflow_dispatch:
+jobs:
+  go-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: "Resolve modules (first run only, prints go.mod and go.sum to commit)"
+        working-directory: native/wireguard
+        run: |
+          if [ ! -f go.sum ]; then
+            go mod tidy
+            echo "=== go.mod"; cat go.mod
+            echo "=== go.sum"; cat go.sum
+          fi
+      - name: Verify modules are tidy
+        working-directory: native/wireguard
+        run: |
+          go mod verify
+          cp go.mod /tmp/go.mod.before && cp go.sum /tmp/go.sum.before
+          go mod tidy
+          diff /tmp/go.mod.before go.mod && diff /tmp/go.sum.before go.sum
+      - name: Vet
+        working-directory: native/wireguard
+        run: go vet ./internal/...
+      - name: Third-party packages linked into the library
+        working-directory: native/wireguard
+        run: |
+          go list -deps ./internal/... | grep '\.' | sed -e 's#/[^/]*$##' | sort -u
+          go list -deps -f '{{if .Module}}{{.Module.Path}} {{.Module.Version}}{{end}}' ./internal/... | sort -u
+      - name: Test (race detector)
+        working-directory: native/wireguard
+        run: go test -race -count=1 -v ./internal/...
+
+  interop-kernel:
+    runs-on: ubuntu-latest
+    needs: go-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Install WireGuard tools and create a kernel peer
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq wireguard-tools
+          # Ubuntu 26.04 confines /usr/bin/wg with AppArmor so it cannot read key files; a copy
+          # outside that path (same binary) is not confined. Test setup only.
+          sudo cp /usr/bin/wg /usr/local/bin/wg-np
+          echo 'step: modprobe'; sudo modprobe wireguard || echo 'modprobe wireguard failed (may be built in)'
+          echo 'step: keys'
+          OUR_PRIV=$(wg genkey); OUR_PUB=$(echo "$OUR_PRIV" | wg pubkey)
+          PEER_PRIV=$(wg genkey); PEER_PUB=$(echo "$PEER_PRIV" | wg pubkey)
+          echo 'step: link add'; sudo ip link add np-peer type wireguard
+          echo 'step: addr'
+          sudo ip addr add 10.9.0.2/24 dev np-peer
+          echo 'step: wg set'; sudo wg-np set np-peer listen-port 51821 private-key /dev/stdin peer "$OUR_PUB" allowed-ips 10.9.0.1/32 <<< "$PEER_PRIV"
+          sudo ip link set np-peer up
+          sudo wg-np show np-peer | sed -e 's/^\(  *private key:\).*/\1 (hidden)/'
+          echo "::add-mask::$OUR_PRIV"
+          echo "NP_INTEROP_PRIVATE=$OUR_PRIV" >> "$GITHUB_ENV"
+          echo "NP_INTEROP_PEER_PUB=$PEER_PUB" >> "$GITHUB_ENV"
+          echo "NP_INTEROP_PEER_PORT=51821" >> "$GITHUB_ENV"
+      - name: Interoperability test against the kernel implementation
+        working-directory: native/wireguard
+        run: go test -count=1 -v -run TestInteropWithKernelWireGuard ./internal/tunnel/
+      - name: Kernel peer counters
+        if: always()
+        run: sudo wg-np show np-peer transfer
+
+  android-libs:
+    runs-on: ubuntu-latest
+    needs: go-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Build libnpwg.so for every ABI
+        run: native/wireguard/build-android.sh "$PWD/native-libs"
+      - name: Check the libraries
+        run: |
+          NDK="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for so in native-libs/*/libnpwg.so; do
+            echo "== $so ($(du -h "$so" | cut -f1))"
+            "$BIN/llvm-nm" -D --defined-only "$so" | grep -E " (Java_org_netplatform|np_wg_|JNI_OnLoad)" | awk '{print "  " $3}'
+            for sym in JNI_OnLoad Java_org_netplatform_engines_wireguard_JniWireGuardBridge_nativeTurnOn np_wg_turn_on; do
+              "$BIN/llvm-nm" -D --defined-only "$so" | grep -q " $sym\$" || { echo "MISSING $sym"; exit 1; }
+            done
+            "$BIN/llvm-readelf" -lW "$so" | awk '$1=="LOAD" {print "  LOAD align " $NF}'
+            if "$BIN/llvm-readelf" -lW "$so" | awk '$1=="LOAD" && $NF!="0x4000" && $NF!="0x10000" {bad=1} END {exit !bad}'; then
+              echo "load segment alignment below 16 KiB"; exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libnpwg
+          path: native-libs
