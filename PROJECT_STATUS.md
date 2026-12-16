@@ -37,7 +37,7 @@ and it has no Android SDK or emulator.
 | Android code (service, network observer, activity wiring, dashboard) | Never compiled |
 | Gradle sync, debug build, lint | Not run |
 | Instrumentation tests (8 UI tests, 3 VPN tests) | Not run |
-| WireGuard against an independent server (Phase 03 acceptance) | **Not done: the app is not wired to the library yet, and no independent peer is set up** |
+| WireGuard in the app against a server (Phase 03 acceptance) | **Not done: the app is not wired to the library yet.** The library alone has passed the kernel interop test above |
 | VPN consent, tunnel start/stop, revocation, notification, network change | Not run |
 
 ## Blockers
