@@ -36,3 +36,34 @@ jobs:
       - name: Test (race detector)
         working-directory: native/wireguard
         run: go test -race -count=1 -v ./...
+
+  android-libs:
+    runs-on: ubuntu-latest
+    needs: go-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Build libnpwg.so for every ABI
+        run: native/wireguard/build-android.sh "$PWD/native-libs"
+      - name: Check the libraries
+        run: |
+          NDK="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for so in native-libs/*/libnpwg.so; do
+            echo "== $so ($(du -h "$so" | cut -f1))"
+            "$BIN/llvm-nm" -D --defined-only "$so" | grep -E " (Java_org_netplatform|np_wg_|JNI_OnLoad)" | awk '{print "  " $3}'
+            for sym in JNI_OnLoad Java_org_netplatform_engines_wireguard_JniWireGuardBridge_nativeTurnOn np_wg_turn_on; do
+              "$BIN/llvm-nm" -D --defined-only "$so" | grep -q " $sym\$" || { echo "MISSING $sym"; exit 1; }
+            done
+            "$BIN/llvm-readelf" -lW "$so" | awk '$1=="LOAD" {print "  LOAD align " $NF}'
+            if "$BIN/llvm-readelf" -lW "$so" | awk '$1=="LOAD" && $NF!="0x4000" && $NF!="0x10000" {bad=1} END {exit !bad}'; then
+              echo "load segment alignment below 16 KiB"; exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libnpwg
+          path: native-libs
