@@ -33,6 +33,11 @@ jobs:
       - name: Vet
         working-directory: native/wireguard
         run: go vet ./internal/...
+      - name: Third-party packages linked into the library
+        working-directory: native/wireguard
+        run: |
+          go list -deps ./internal/... | grep '\.' | sed -e 's#/[^/]*$##' | sort -u
+          go list -deps -f '{{if .Module}}{{.Module.Path}} {{.Module.Version}}{{end}}' ./internal/... | sort -u
       - name: Test (race detector)
         working-directory: native/wireguard
         run: go test -race -count=1 -v ./internal/...

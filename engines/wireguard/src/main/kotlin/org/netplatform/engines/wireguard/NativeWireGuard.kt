@@ -3,7 +3,7 @@ package org.netplatform.engines.wireguard
 
 import org.netplatform.core.engineapi.IpPacketPort
 
-enum class BridgeError { INVALID_CONFIGURATION, TUNNEL_FAILURE, INTERNAL }
+enum class BridgeError { INVALID_CONFIGURATION, TUNNEL_FAILURE, PROTECT_FAILED, INTERNAL }
 
 sealed interface BridgeResult {
     data class Started(val handle: Int) : BridgeResult
@@ -11,24 +11,33 @@ sealed interface BridgeResult {
 }
 
 /**
- * What the native wireguard-go wrapper must provide. The Go side implements a tun device
- * that exchanges packets with [writeToTunnel] and [readFromTunnel] instead of owning a file
- * descriptor, so the dispatcher stays the only owner of the system tunnel (DECISIONS.md D-016, option C).
- * The Go library and its JNI layer are not built yet; see docs/architecture/wireguard-backend.md.
+ * Called by the native side, on its own threads. [protect] runs before each UDP socket binds;
+ * answering false makes the native side refuse to use the socket and fail the start.
+ */
+interface NativeCallbacks {
+    fun protect(fd: Int): Boolean
+
+    /** level: 0 verbose, 1 error. */
+    fun log(level: Int, message: String)
+}
+
+/**
+ * What the native wireguard-go wrapper provides (native/wireguard). The Go side implements a
+ * tun device that exchanges packets with [writeToTunnel] and [readFromTunnel] instead of owning
+ * a file descriptor, so the dispatcher stays the only owner of the system tunnel
+ * (DECISIONS.md D-016, option C).
  */
 interface NativeWireGuardBridge {
     /** False if the native library could not be loaded. */
     val isLoaded: Boolean
     val nativeVersion: String?
 
-    fun turnOn(uapiConfig: String, mtu: Int): BridgeResult
+    /** On [BridgeResult.Failed] the native side has already released everything it opened. */
+    fun turnOn(uapiConfig: String, mtu: Int, callbacks: NativeCallbacks): BridgeResult
     fun turnOff(handle: Int)
 
-    /** Descriptors of the IPv4 and IPv6 UDP sockets the engine opened, or -1 when absent. */
-    fun socketDescriptors(handle: Int): Pair<Int, Int>
-
-    /** The engine's current state in the configuration protocol's "get" format, or null. */
-    fun currentConfig(handle: Int): String?
+    /** Statistics lines only (bytes, handshake time). The native side never returns key material. */
+    fun statistics(handle: Int): String?
 
     fun writeToTunnel(handle: Int, packet: ByteArray, length: Int): Boolean
     fun readFromTunnel(handle: Int, buffer: ByteArray, timeoutMillis: Long): Int

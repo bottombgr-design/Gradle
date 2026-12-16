@@ -1,5 +1,5 @@
 # Licenses and notices
-No protocol engine or native protocol binary is included. Option C (DECISIONS.md D-016) will embed wireguard-go (MIT license, WireGuard LLC) and its Go dependencies once a version is pinned; their notices must be recorded here and in the app before any binary ships. The project itself has no
+Option C (DECISIONS.md D-016) embeds wireguard-go `v0.0.0-20261024220952-b3bc704ef0ee` (MIT license, copyright WireGuard LLC / Jason A. Donenfeld) in `libnpwg.so`, with Go modules golang.org/x/crypto, x/net, x/sys (BSD-3-Clause, The Go Authors) and the Go runtime (BSD-3-Clause). The exact set of linked packages is printed by the `native` CI job ("Third-party packages linked into the library"). The full license texts must be shipped with the app and listed here before any release; that has not been done yet. The library is not used by the app's VPN service yet. The project itself has no
 license yet; that is the owner's choice.
 
 Licenses below are the publishers' usual terms and have **not** been verified against

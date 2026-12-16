@@ -16,6 +16,8 @@ import (
 	"golang.org/x/crypto/curve25519"
 )
 
+const sharedPSK = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+
 type keyPair struct{ priv, pub [32]byte }
 
 func newKeyPair(t *testing.T) keyPair {
@@ -48,6 +50,8 @@ func cfg(self keyPair, listen int, peer keyPair, peerPort int, allowed string) s
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "private_key=%s\nlisten_port=%d\nreplace_peers=true\n", hex.EncodeToString(self.priv[:]), listen)
 	fmt.Fprintf(&sb, "public_key=%s\n", hex.EncodeToString(peer.pub[:]))
+	// Same names WireGuardUapi.kt emits; both sides must accept them and agree on the key.
+	fmt.Fprintf(&sb, "preshared_key=%s\npersistent_keepalive_interval=25\n", sharedPSK)
 	if peerPort != 0 {
 		fmt.Fprintf(&sb, "endpoint=127.0.0.1:%d\n", peerPort)
 	}

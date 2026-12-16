@@ -9,12 +9,11 @@ object NotLoadedWireGuardBridge : NativeWireGuardBridge {
     override val isLoaded: Boolean = false
     override val nativeVersion: String? = null
 
-    override fun turnOn(uapiConfig: String, mtu: Int): BridgeResult =
+    override fun turnOn(uapiConfig: String, mtu: Int, callbacks: NativeCallbacks): BridgeResult =
         BridgeResult.Failed(BridgeError.INTERNAL, "The native WireGuard library is not loaded")
 
     override fun turnOff(handle: Int) = Unit
-    override fun socketDescriptors(handle: Int): Pair<Int, Int> = -1 to -1
-    override fun currentConfig(handle: Int): String? = null
+    override fun statistics(handle: Int): String? = null
     override fun writeToTunnel(handle: Int, packet: ByteArray, length: Int): Boolean = false
     override fun readFromTunnel(handle: Int, buffer: ByteArray, timeoutMillis: Long): Int = -1
 }

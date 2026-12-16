@@ -2,18 +2,18 @@
 Updated: 2026-12-15
 
 ## Current phase
-Phase 03, engine API and WireGuard: **In progress. Kotlin side written and tested with a fake bridge; native side (Go, JNI, NDK) not built** (nothing verified on Android).
+Phase 03, engine API and WireGuard: **In progress. Native library built and tested in CI; not connected to the VPN service, so WireGuard cannot connect in the app.**
 Phases 00 to 02 are also still unverified.
 
 ## Completed phases
 None.
 
 ## Active task
-D-016 is decided (option C: wireguard-go in process, custom tun device, one VpnService). The Kotlin adapter exists. The native part needs Go module access and an Android NDK, which this environment lacks.
+D-016 is decided (option C: wireguard-go in process, custom tun device, one VpnService). The Kotlin adapter and the native library exist; GitHub CI has the Go and NDK access this environment lacks.
 Also still needed: the first real Android build of Phases 00 to 03.
 
 ## Next file to create
-The native module described in `docs/architecture/wireguard-backend.md`: Go wrapper, JNI bridge implementing `NativeWireGuardBridge`, NDK build, pinned wireguard-go with its license recorded.
+Connect `WireGuardNativeBackend` to the VPN service (see `docs/architecture/wireguard-backend.md`, "Not done"). The native library (Go, JNI, NDK build, pinned wireguard-go) now exists and has CI tests.
 Then: replace the three fail-closed placeholders in `AppContainer` (not-loaded bridge, resolver, socket protector) together with the real JNI bridge and the VpnService hook-up; instrumented tests; a controlled test server.
 
 ## Build status
@@ -26,14 +26,16 @@ and it has no Android SDK or emulator.
 | Check | Result |
 |---|---|
 | Pure Kotlin compile, `-Werror` (Kotlin 2.0.21, not the pinned 2.4.20) | Passed |
-| 148 unit tests (adds, over 121: UAPI text builder and statistics parser, native backend adapter against a fake bridge, redacted engine log, not-loaded bridge), run with JUnit | Passed |
+| 149 JVM unit tests (adds, over 121: UAPI text builder and statistics parser, native backend adapter against a fake bridge, redacted engine log, not-loaded bridge), run locally with JUnit and in CI | Passed |
+| 6 Go tests on wireguard-go (`go test -race`, two peers over loopback), CI | Passed (see CI) |
+| Cross-compile `libnpwg.so` for 4 ABIs, symbol and 16 KiB alignment check, CI | Passed (see CI) |
 | All Kotlin sources, syntax errors only | None found |
 | XML, version catalog, resource references, imports | Passed (scripted) |
 | Colour contrast, light and dark | Lowest 4.98:1 |
 | Android code (service, network observer, activity wiring, dashboard) | Never compiled |
 | Gradle sync, debug build, lint | Not run |
 | Instrumentation tests (8 UI tests, 3 VPN tests) | Not run |
-| WireGuard against a real server (Phase 03 acceptance) | **Not possible yet: no native library, no test server** |
+| WireGuard against an independent server (Phase 03 acceptance) | **Not done: the app is not wired to the library yet, and no independent peer is set up** |
 | VPN consent, tunnel start/stop, revocation, notification, network change | Not run |
 
 ## Blockers
@@ -42,8 +44,8 @@ No access to Android build dependencies, an emulator, or a device from the autho
 ## Known limitations
 - WireGuard screen: configuration text is not hidden while typing or pasted, and screenshots are not blocked; issue messages are English only. No log view or statistics view yet (nothing to show without a backend).
 - Encrypted profile storage is written and tested with a software key; the Android Keystore key provider (`AndroidKeystoreKeys`) has never run. The WireGuard screen (import, list, delete) is wired to it but has never run; no instrumented UI test covers it.
-- WireGuard has no native library. `WireGuardNativeBackend` is tested only against a fake bridge; the UAPI key names are from memory and must be checked against the pinned wireguard-go. Nothing is wired into the app or service, so profiles never connect and diagnostics report the handshake test as NOT_RUN.
-- Phase 03 is missing: the native library (Go wrapper, JNI, NDK build) and the VpnService hook-up (`AppContainer` uses fail-closed placeholders), statistics from a real tunnel.
+- WireGuard cannot connect in the app: `AppContainer` still passes fail-closed placeholders (not-loaded bridge, no resolver, protector that refuses), so profiles never connect and diagnostics report the handshake test as NOT_RUN. The library itself is tested only against another wireguard-go instance, not an independent implementation. The `INTERNET` permission was added to the app manifest because engine sockets need it.
+- Phase 03 is missing: the VpnService hook-up (`AppContainer` uses fail-closed placeholders), an independent-peer test, statistics from a real tunnel.
 - The WireGuard screen has a log section (refresh and clear buttons, newest 30 entries, no export, no live updates). It has never run.
 - `EngineLog` is in memory only, capped at 500 entries and 300 characters each, and redacts by pattern: a secret in an unusual format could pass through, so callers must not log secret-bearing text.
 - Key pairs are not checked to match (needs X25519, which the backend will provide), and key generation is absent.
