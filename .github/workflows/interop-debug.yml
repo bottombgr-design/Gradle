@@ -1,0 +1,23 @@
+name: interop-debug
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/wireguard-native]
+    paths: ['.github/workflows/interop-debug.yml']
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Diagnose wg set (throwaway keys only)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq wireguard-tools strace >/dev/null
+          uname -r; wg --version; id
+          sudo ip link add dbg0 type wireguard && echo "link ok"
+          K=$(wg genkey); P=$(echo "$K" | wg pubkey)
+          echo "--- wg set listen-port only"; sudo wg set dbg0 listen-port 51899 && echo ok
+          echo "--- private-key via file"; echo "$K" > "$RUNNER_TEMP/k"; sudo wg set dbg0 private-key "$RUNNER_TEMP/k" && echo ok
+          ls -ld "$RUNNER_TEMP" "$RUNNER_TEMP/k"
+          echo "--- strace of failing call"; sudo strace -f -e trace=openat,open,access -o /tmp/st.txt wg set dbg0 private-key "$RUNNER_TEMP/k" ; grep -E "EACCES|EPERM|ENOENT" /tmp/st.txt | grep -v "ld.so\|/lib/\|locale" | tail
+          echo "--- setconf"; printf '[Interface]\nPrivateKey = %s\nListenPort = 51898\n' "$K" | sudo tee /etc/wireguard-dbg.conf >/dev/null; sudo wg setconf dbg0 /etc/wireguard-dbg.conf && echo ok
+          echo "--- peer add"; sudo wg set dbg0 peer "$P" allowed-ips 10.9.0.1/32 && echo ok
+          sudo wg show dbg0 | grep -v "private key"
