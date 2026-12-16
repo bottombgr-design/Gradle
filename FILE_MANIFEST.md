@@ -179,6 +179,7 @@
 | `native/wireguard/go.mod` | 03 | Go module, pinned wireguard-go | Complete | CI: go mod tidy clean | - |
 | `native/wireguard/go.sum` | 03 | Go module checksums | Complete | CI: go mod verify | - |
 | `native/wireguard/internal/tunnel/bind.go` | 03 | UDP bind that protects sockets before bind | Complete | Go tests, CI | - |
+| `native/wireguard/internal/tunnel/interop_test.go` | 03 | Interop test against the kernel peer | Complete | Run in CI (`interop-kernel`); skipped elsewhere | - |
 | `native/wireguard/internal/tunnel/tundev.go` | 03 | In-memory tun device | Complete | Go tests, CI | - |
 | `native/wireguard/internal/tunnel/tunnel.go` | 03 | Tunnel, filtered statistics | Complete | Go tests, CI | - |
 | `native/wireguard/internal/tunnel/tunnel_test.go` | 03 | Go tests | Complete | go test -race, CI | - |

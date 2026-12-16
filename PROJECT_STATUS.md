@@ -29,6 +29,7 @@ and it has no Android SDK or emulator.
 | 149 JVM unit tests (adds, over 121: UAPI text builder and statistics parser, native backend adapter against a fake bridge, redacted engine log, not-loaded bridge), run locally with JUnit and in CI | Passed |
 | 6 Go tests on wireguard-go (`go test -race`, two peers over loopback, incl. preshared key and keepalive), CI | Passed 2026-12-16 |
 | Cross-compile `libnpwg.so` for arm64-v8a, armeabi-v7a, x86_64, x86; JNI/`np_wg_*` symbols present; load segments 16 KiB aligned, CI | Passed 2026-12-16 |
+| Interop: our library handshakes with the Linux kernel's WireGuard (independent implementation, GitHub runner, loopback) and gets an ICMP echo reply back through the tunnel, CI | Passed 2026-12-16 |
 | `WireGuardJniTest` (4 tests) on an API 36 x86_64 emulator, through the real JNI layer: library loads, two tunnels handshake and exchange a packet over loopback, refused protect fails the start, bad config rejected without quoting it, statistics hold no key | Passed 2026-12-16 |
 | All Kotlin sources, syntax errors only | None found |
 | XML, version catalog, resource references, imports | Passed (scripted) |
@@ -45,8 +46,8 @@ No access to Android build dependencies, an emulator, or a device from the autho
 ## Known limitations
 - WireGuard screen: configuration text is not hidden while typing or pasted, and screenshots are not blocked; issue messages are English only. No log view or statistics view yet (nothing to show without a backend).
 - Encrypted profile storage is written and tested with a software key; the Android Keystore key provider (`AndroidKeystoreKeys`) has never run. The WireGuard screen (import, list, delete) is wired to it but has never run; no instrumented UI test covers it.
-- WireGuard cannot connect in the app: `AppContainer` still passes fail-closed placeholders (not-loaded bridge, no resolver, protector that refuses), so profiles never connect and diagnostics report the handshake test as NOT_RUN. The library itself is tested only against another wireguard-go instance, not an independent implementation. The `INTERNET` permission was added to the app manifest because engine sockets need it.
-- Phase 03 is missing: the VpnService hook-up (`AppContainer` uses fail-closed placeholders), an independent-peer test, statistics from a real tunnel.
+- WireGuard cannot connect in the app: `AppContainer` still passes fail-closed placeholders (not-loaded bridge, no resolver, protector that refuses), so profiles never connect and diagnostics report the handshake test as NOT_RUN. The library is tested against another wireguard-go instance and against the Linux kernel implementation (loopback, one ICMP echo; no sustained traffic, roaming, rekey or IPv6 tests). The `INTERNET` permission was added to the app manifest because engine sockets need it.
+- Phase 03 is missing: the VpnService hook-up (`AppContainer` uses fail-closed placeholders),  statistics from a real tunnel.
 - The WireGuard screen has a log section (refresh and clear buttons, newest 30 entries, no export, no live updates). It has never run.
 - `EngineLog` is in memory only, capped at 500 entries and 300 characters each, and redacts by pattern: a secret in an unusual format could pass through, so callers must not log secret-bearing text.
 - Key pairs are not checked to match (needs X25519, which the backend will provide), and key generation is absent.

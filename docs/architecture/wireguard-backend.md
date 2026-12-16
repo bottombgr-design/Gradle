@@ -36,6 +36,7 @@ wireguard-go `v0.0.0-20261024220952-b3bc704ef0ee` (MIT). `native/wireguard/go.su
 `go mod tidy` would change `go.mod` or `go.sum`.
 
 ## Verified
+- Interop (CI job `interop-kernel`): the Linux kernel WireGuard peer on the runner completes a handshake with our library and answers an ICMP echo. On Ubuntu 26.04 the job runs an unconfined copy of `wg` because the distribution's AppArmor profile blocks it from reading key input; this affects only the test setup.
 - Go: handshake and packet exchange both ways, protect called before use, protect failure leaves no socket,
   bad configuration rejected without quoting it, close is idempotent and unblocks readers, queues bounded
   (`go test -race`, CI).
@@ -46,6 +47,6 @@ wireguard-go `v0.0.0-20261024220952-b3bc704ef0ee` (MIT). `native/wireguard/go.su
 1. Wire `WireGuardNativeBackend` into `NetworkPlatformVpnService`/the dispatcher: a `DescriptorProtector` over
    `VpnService.protect(int)`, an `EndpointResolver` that uses the underlying network, and the packet pump between
    the system tunnel and `IpPacketPort` (Phase 05 dispatcher).
-2. Interoperability test against an independent WireGuard peer (the Go tests use wireguard-go on both sides).
+2. Wider interoperability: the kernel test covers handshake and one echo over IPv4. Not covered: rekeying, roaming, IPv6 endpoints, MTU edge cases, sustained traffic.
 3. Real-device and other-ABI runs; battery and keepalive behaviour (Phase 09).
 4. Linked third-party licenses: confirm from the CI listing before shipping a release (LICENSES_AND_NOTICES.md).
