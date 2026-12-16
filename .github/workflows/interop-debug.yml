@@ -15,9 +15,9 @@ jobs:
           sudo ip link add dbg0 type wireguard && echo "link ok"
           K=$(wg genkey); P=$(echo "$K" | wg pubkey)
           echo "--- wg set listen-port only"; sudo wg set dbg0 listen-port 51899 && echo ok
-          echo "--- private-key via file"; echo "$K" > "$RUNNER_TEMP/k"; sudo wg set dbg0 private-key "$RUNNER_TEMP/k" && echo ok
+          echo "--- private-key via file"; echo "$K" > "$RUNNER_TEMP/k"; sudo wg set dbg0 private-key "$RUNNER_TEMP/k" && echo ok || echo "FAILED rc=$?"
           ls -ld "$RUNNER_TEMP" "$RUNNER_TEMP/k"
-          echo "--- strace of failing call"; sudo strace -f -e trace=openat,open,access -o /tmp/st.txt wg set dbg0 private-key "$RUNNER_TEMP/k" ; grep -E "EACCES|EPERM|ENOENT" /tmp/st.txt | grep -v "ld.so\|/lib/\|locale" | tail
-          echo "--- setconf"; printf '[Interface]\nPrivateKey = %s\nListenPort = 51898\n' "$K" | sudo tee /etc/wireguard-dbg.conf >/dev/null; sudo wg setconf dbg0 /etc/wireguard-dbg.conf && echo ok
-          echo "--- peer add"; sudo wg set dbg0 peer "$P" allowed-ips 10.9.0.1/32 && echo ok
+          echo "--- strace of failing call"; sudo strace -f -e trace=openat,open,access -o /tmp/st.txt wg set dbg0 private-key "$RUNNER_TEMP/k" || true; cat /tmp/st.txt | tail -25; grep -E "EACCES|EPERM|ENOENT" /tmp/st.txt | grep -v "ld.so\|/lib/\|locale" | tail || true
+          echo "--- setconf"; printf '[Interface]\nPrivateKey = %s\nListenPort = 51898\n' "$K" | sudo tee /etc/wireguard-dbg.conf >/dev/null; sudo wg setconf dbg0 /etc/wireguard-dbg.conf && echo ok || echo FAILED
+          echo "--- peer add"; sudo wg set dbg0 peer "$P" allowed-ips 10.9.0.1/32 && echo ok || echo FAILED || echo FAILED
           sudo wg show dbg0 | grep -v "private key"
