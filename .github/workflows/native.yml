@@ -58,12 +58,10 @@ jobs:
           echo 'step: keys'
           OUR_PRIV=$(wg genkey); OUR_PUB=$(echo "$OUR_PRIV" | wg pubkey)
           PEER_PRIV=$(wg genkey); PEER_PUB=$(echo "$PEER_PRIV" | wg pubkey)
-          umask 077
-          echo "$PEER_PRIV" > "$RUNNER_TEMP/peer.key"
           echo 'step: link add'; sudo ip link add np-peer type wireguard
           echo 'step: addr'
           sudo ip addr add 10.9.0.2/24 dev np-peer
-          echo 'step: wg set'; sudo wg set np-peer listen-port 51821 private-key "$RUNNER_TEMP/peer.key" peer "$OUR_PUB" allowed-ips 10.9.0.1/32
+          echo 'step: wg set'; sudo wg set np-peer listen-port 51821 private-key /dev/stdin peer "$OUR_PUB" allowed-ips 10.9.0.1/32 <<< "$PEER_PRIV"
           sudo ip link set np-peer up
           sudo wg show np-peer | sed -e 's/^\(  *private key:\).*/\1 (hidden)/'
           echo "::add-mask::$OUR_PRIV"
