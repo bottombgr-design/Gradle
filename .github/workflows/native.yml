@@ -15,7 +15,7 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - name: Resolve modules (first run only: prints go.mod and go.sum to commit)
+      - name: "Resolve modules (first run only, prints go.mod and go.sum to commit)"
         working-directory: native/wireguard
         run: |
           if [ ! -f go.sum ]; then
