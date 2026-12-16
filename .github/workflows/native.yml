@@ -1,0 +1,38 @@
+name: native
+on:
+  push:
+    branches: [feature/wireguard-native]
+    paths: ['native/**', '.github/workflows/native.yml']
+  pull_request:
+    paths: ['native/**', '.github/workflows/native.yml']
+  workflow_dispatch:
+jobs:
+  go-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Resolve modules (first run only: prints go.mod and go.sum to commit)
+        working-directory: native/wireguard
+        run: |
+          if [ ! -f go.sum ]; then
+            go mod tidy
+            echo "=== go.mod"; cat go.mod
+            echo "=== go.sum"; cat go.sum
+          fi
+      - name: Verify modules are tidy
+        working-directory: native/wireguard
+        run: |
+          go mod verify
+          cp go.mod /tmp/go.mod.before && cp go.sum /tmp/go.sum.before
+          go mod tidy
+          diff /tmp/go.mod.before go.mod && diff /tmp/go.sum.before go.sum
+      - name: Vet
+        working-directory: native/wireguard
+        run: go vet ./...
+      - name: Test (race detector)
+        working-directory: native/wireguard
+        run: go test -race -count=1 -v ./...
