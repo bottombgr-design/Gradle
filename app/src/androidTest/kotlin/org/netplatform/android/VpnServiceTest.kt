@@ -1,6 +1,7 @@
 package org.netplatform.android
 
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -28,7 +29,10 @@ class VpnServiceTest {
     @Before
     fun grantConsentIfPossible() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        automation.executeShellCommand("appops set ${context.packageName} ACTIVATE_VPN allow").close()
+        // Read the output to the end: closing the stream early returns before the command has run.
+        ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand("appops set ${context.packageName} ACTIVATE_VPN allow"),
+        ).use { it.readBytes() }
         assumeTrue("VPN consent could not be granted from the shell", VpnLauncher.prepareIntent(context) == null)
         VpnLauncher.stop(context)
         waitFor(VpnState.STOPPED)
@@ -70,6 +74,7 @@ class VpnServiceTest {
     private fun waitFor(state: VpnState) {
         val deadline = System.currentTimeMillis() + 10_000
         while (VpnRuntime.status.value.state != state && System.currentTimeMillis() < deadline) Thread.sleep(50)
-        assertEquals(state, VpnRuntime.status.value.state)
+        val status = VpnRuntime.status.value
+        assertEquals("waiting for $state, status is $status", state, status.state)
     }
 }

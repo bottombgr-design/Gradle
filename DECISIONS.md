@@ -76,10 +76,11 @@ All dated 2026-12-11.
 - Reversal: Phase 05/06 replace this with real routing.
 
 ## D-012 Foreground service type and restart behaviour
-- Chosen: `systemExempted` on Android 14+ (manifest type below), `START_NOT_STICKY`, always call `startForeground` first in `onStartCommand`.
-- Alternatives: `specialUse`; sticky restart.
-- Consequences: after the system kills the service, the user must start it again. Assumption to verify on a device and against Play policy.
-- Reversal: the platform rejects the type, or Phase 08 lockdown needs automatic restart.
+- Chosen: `specialUse` on Android 14+ with the declared use-case property, `START_NOT_STICKY`, always call `startForeground` first in `onStartCommand`.
+- Alternatives: `systemExempted` (first choice; the Android docs list VPN apps configured in Settings, but CI lint on 2026-12-15 requires exact-alarm permissions with it, and the platform throws if the criteria are not met, which could not be tested); sticky restart.
+- Stopping uses `stopSelf(startId)`, never plain `stopSelf()`: CI showed a queued stop destroying a service that had just been restarted.
+- Consequences: after the system kills the service, the user must start it again. The use-case text is reviewed in the Play Console. Verify on a device that the service starts.
+- Reversal: the platform rejects the type, Play rejects the justification, or Phase 08 lockdown needs automatic restart.
 
 ## D-013 Coroutines 1.11.0, plain threads for the packet loop
 - Chosen: kotlinx.coroutines 1.11.0 (latest stable seen) for flows and timers; a dedicated daemon thread for the blocking tunnel read, so the pure `core:tun` module needs no dependencies.
