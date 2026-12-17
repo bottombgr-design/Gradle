@@ -85,11 +85,11 @@ class WireGuardTunnelTest {
             handle = 0
         }
 
-        fun receive(): ByteArray {
+        /** Waits up to [timeoutMillis] for one packet; null if none arrived. */
+        fun receiveOrNull(timeoutMillis: Long): ByteArray? {
             val buffer = ByteArray(2048)
-            val n = JniWireGuardBridge.readFromTunnel(handle, buffer, 20_000)
-            assertTrue("the server received nothing through the tunnel (code $n); ${diagnostics()}", n > 0)
-            return buffer.copyOf(n)
+            val n = JniWireGuardBridge.readFromTunnel(handle, buffer, timeoutMillis)
+            return if (n > 0) buffer.copyOf(n) else null
         }
 
         fun send(packet: ByteArray) = assertTrue(JniWireGuardBridge.writeToTunnel(handle, packet, packet.size))
@@ -190,14 +190,27 @@ class WireGuardTunnelTest {
         return p
     }
 
-    /** Sends [text] to the server address through the system and returns what the server saw. */
+    /**
+     * Sends [text] to the server address through the system until the server sees it, then answers
+     * and returns what the client received. Android applies a new VPN's routes to the app a moment
+     * after the service reports RUNNING, and WireGuard drops packets queued during the handshake,
+     * so a real client retries too.
+     */
     private fun roundTrip(socket: DatagramSocket, text: String): ByteArray {
         val out = text.toByteArray()
-        socket.send(DatagramPacket(out, out.size, InetAddress.getByName("10.9.0.2"), 9))
-        val seen = server!!.receive()
-        assertEquals("server must see a UDP packet from the client", 17, seen[9].toInt())
-        assertEquals(text, String(seen, 28, seen.size - 28))
-        val clientPort = ((seen[20].toInt() and 0xFF) shl 8) or (seen[21].toInt() and 0xFF)
+        var seen: ByteArray? = null
+        for (attempt in 1..25) {
+            socket.send(DatagramPacket(out, out.size, InetAddress.getByName("10.9.0.2"), 9))
+            val deadline = System.currentTimeMillis() + 1_000
+            while (seen == null && System.currentTimeMillis() < deadline) {
+                val p = server!!.receiveOrNull(deadline - System.currentTimeMillis()) ?: break
+                if (p.size > 28 && p[9].toInt() == 17 && String(p, 28, p.size - 28) == text) seen = p
+            }
+            if (seen != null) break
+        }
+        assertNotNull("the server received nothing through the tunnel; ${diagnostics()}", seen)
+        val packet = seen!!
+        val clientPort = ((packet[20].toInt() and 0xFF) shl 8) or (packet[21].toInt() and 0xFF)
         server!!.send(udpReply(9, clientPort, "re:$text".toByteArray()))
         val buf = ByteArray(512)
         val reply = DatagramPacket(buf, buf.size)
