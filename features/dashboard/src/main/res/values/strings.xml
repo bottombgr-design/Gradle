@@ -30,6 +30,8 @@
     <string name="failure_establish">The tunnel could not be created</string>
     <string name="failure_io">Reading from the tunnel failed</string>
     <string name="failure_service_stopped">The system stopped the VPN service</string>
+    <string name="failure_engine_start">The protocol engine could not start. Nothing was sent. See the engine log</string>
+    <string name="failure_engine_stopped">The protocol engine stopped. The tunnel was closed</string>
     <string name="failure_unexpected">Unexpected error</string>
     <string name="network_none">No network</string>
     <string name="network_wifi">Wi-Fi</string>

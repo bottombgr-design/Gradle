@@ -131,3 +131,6 @@ All dated 2026-12-11.
 - Alternatives: Room with encrypted columns; Jetpack Security Crypto (deprecated).
 - Consequences: no queries across profiles; listing decrypts every file (fine for tens of profiles). A lost Keystore key loses all profiles; they show as corrupt.
 - Reversal: Phase 06/07 need queryable profile metadata; add an index table without secrets then.
+
+## D-021: Engine tunnels refuse wide routes until the kill switch exists
+Status: Decided. An engine tunnel is established only for routes no wider than /8 (IPv4) or /16 (IPv6), an MTU of 1280..1500 and at most 256 routes (`TunConfig.forEngine`). A full tunnel would send everything into the tunnel with no kill switch behind it, so it is refused with a message naming the kill switch (Phase 08). An engine that fails or stops fails the tunnel; packets are dropped and counted, never sent direct.

@@ -8,7 +8,12 @@ import org.netplatform.core.networkstate.NetworkStateObserver
 import org.netplatform.core.security.AesGcmCipher
 import org.netplatform.data.encryptedconfig.AndroidKeystoreKeys
 import org.netplatform.core.engineapi.EngineLog
-import org.netplatform.engines.wireguard.NotLoadedWireGuardBridge
+import org.netplatform.android.engine.LateBoundTunnelServices
+import org.netplatform.android.engine.WireGuardPlanResult
+import org.netplatform.android.engine.WireGuardTunnelPlan
+import org.netplatform.engines.wireguard.JniWireGuardBridge
+import org.netplatform.engines.wireguard.WireGuardEngine
+import org.netplatform.engines.wireguard.StoredProfile
 import org.netplatform.engines.wireguard.WireGuardEngineFactory
 import org.netplatform.engines.wireguard.WireGuardNativeBackend
 import org.netplatform.engines.wireguard.WireGuardProfileService
@@ -29,12 +34,26 @@ class AppContainer(context: Context) {
     val wireGuardLog: EngineLog = EngineLog()
 
     /**
-     * Placeholders that fail closed until the native library (D-016, option C) and the VPN
-     * service hook-up exist: the bridge is "not loaded", nothing can be resolved, and no
-     * socket can be protected. Replace these three together; do not replace one alone.
+     * Protect and resolve requests from the engine go to whichever VPN service is running. With
+     * none attached they fail, so an engine cannot open an unprotected socket (D-016).
      */
+    val tunnelServices = LateBoundTunnelServices()
+
     private val wireGuardBackend: WireGuardNativeBackend by lazy {
-        WireGuardNativeBackend(NotLoadedWireGuardBridge, resolver = { null }, protector = { false }, log = wireGuardLog)
+        WireGuardNativeBackend(JniWireGuardBridge, resolver = tunnelServices, protector = tunnelServices, log = wireGuardLog)
+    }
+
+    /**
+     * A plan for the VPN service to run one stored WireGuard profile, or the reason it cannot.
+     * Submit it with `EngineTunnelRegistry.submit`, then start the service.
+     */
+    fun wireGuardPlan(profileId: String): WireGuardPlanResult {
+        val stored = wireGuardProfiles.load(profileId)
+            ?: return WireGuardPlanResult.Rejected("The profile was not found")
+        val profile = (stored as? StoredProfile.Loaded)?.profile
+            ?: return WireGuardPlanResult.Rejected("The profile could not be read")
+        // One engine per session, all over the one shared backend (one tunnel at a time).
+        return WireGuardTunnelPlan.create(profile, wireGuardBackend, tunnelServices) { WireGuardEngine(wireGuardBackend) }
     }
 
     /** Encrypted with a Keystore key. Not backed up (see D-006). */
