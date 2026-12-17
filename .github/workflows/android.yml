@@ -59,7 +59,7 @@ jobs:
           target: google_apis
           script: |
             ./gradlew :app:connectedDebugAndroidTest || touch gradle-failed.marker
-            adb logcat -d -s NpVpn:V AndroidRuntime:E ActivityManager:W > vpn-logcat.txt
+            adb logcat -d -s NpVpn:V AndroidRuntime:E DEBUG:V libc:V npwg:V GoLog:V > vpn-logcat.txt
       - name: Print VPN service log
         if: always()
         run: cat vpn-logcat.txt || true
