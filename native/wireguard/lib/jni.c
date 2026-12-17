@@ -86,9 +86,18 @@ Java_org_netplatform_engines_wireguard_JniWireGuardBridge_nativeTurnOn(
     if (!uapi || !callbacks) return -1;
     pthread_mutex_lock(&g_slots_mu);
     if (!g_protect) {
-        jclass cls = (*env)->GetObjectClass(env, callbacks);
+        /* Resolve on the interface, not on the object's class: the IDs then work for every
+         * implementation. Resolving on the first object's class made a second implementing
+         * class abort under CheckJNI. */
+        jclass cls = (*env)->FindClass(env, "org/netplatform/engines/wireguard/NativeCallbacks");
+        if (!cls) {
+            pthread_mutex_unlock(&g_slots_mu);
+            (*env)->ExceptionClear(env);
+            return -4;
+        }
         g_protect = (*env)->GetMethodID(env, cls, "protect", "(I)Z");
         g_log = (*env)->GetMethodID(env, cls, "log", "(ILjava/lang/String;)V");
+        (*env)->DeleteLocalRef(env, cls);
         if (!g_protect || !g_log) {
             g_protect = NULL;
             g_log = NULL;
