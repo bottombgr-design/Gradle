@@ -187,10 +187,10 @@
 | `native/wireguard/lib/jni.c` | 03 | JNI adapter | Complete | Cross-compiled in CI; exercised by WireGuardJniTest | - |
 | `native/wireguard/lib/main.go` | 03 | C exports of the library | Complete | Cross-compiled in CI; exercised by WireGuardJniTest | - |
 | `native/wireguard/lib/np_wg.h` | 03 | C callback types | Complete | Cross-compiled in CI | - |
-| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/EnginePump.kt` | 03 | Moves packets between the system tunnel and an engine, drops when the engine refuses | In progress | EnginePumpTest (11, JVM) | - |
-| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/EngineTunnelPlan.kt` | 03 | Hand-over of an engine plan to the service | In progress | EngineTunnelRegistryTest (4) | - |
-| `app/src/main/kotlin/org/netplatform/android/engine/WireGuardTunnelPlan.kt` | 03 | WireGuard plan: validates routes, starts and stops the engine | In progress | WireGuardTunnelTest (device, CI pending) | - |
-| `app/src/androidTest/kotlin/org/netplatform/android/WireGuardTunnelTest.kt` | 03 | End-to-end: real service, real engine, in-process WireGuard server | In progress | Not yet run | - |
+| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/EnginePump.kt` | 03 | Moves packets between the system tunnel and an engine, drops when the engine refuses | Complete | EnginePumpTest (11) and WireGuardTunnelTest | - |
+| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/EngineTunnelPlan.kt` | 03 | Hand-over of an engine plan to the service | Complete | EngineTunnelRegistryTest (4) and WireGuardTunnelTest | - |
+| `app/src/main/kotlin/org/netplatform/android/engine/WireGuardTunnelPlan.kt` | 03 | WireGuard plan: validates routes, starts and stops the engine | Complete | WireGuardTunnelTest (emulator) | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/WireGuardTunnelTest.kt` | 03 | End-to-end: real service, real engine, in-process WireGuard server | Complete | 5 tests pass on API 36 emulator in CI | - |
 | `settings.gradle.kts` | 00, 01, 02, 03 | Module list, repositories | In progress | Parses; not resolved | - |
 
 Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no files.

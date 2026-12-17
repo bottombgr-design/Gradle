@@ -44,7 +44,7 @@ wireguard-go `v0.0.0-20261024220952-b3bc704ef0ee` (MIT). `native/wireguard/go.su
 - On an API 36 emulator through the real JNI layer: see `WireGuardJniTest` and PROJECT_STATUS.md for the latest result.
 
 ## Not done
-1. Single-engine hook-up is written (`EngineTunnelPlan`, `EnginePump`, `WireGuardTunnelPlan`) but not yet proven in CI. The multi-engine dispatcher is Phase 05. Not done: DNS on the tunnel, full-tunnel routes (need the Phase 08 kill switch), a Connect action in the UI.
+1. Single-engine hook-up (`EngineTunnelPlan`, `EnginePump`, `WireGuardTunnelPlan`) passes `WireGuardTunnelTest` on an API 36 emulator. The multi-engine dispatcher is Phase 05. Not done: DNS on the tunnel, full-tunnel routes (need the Phase 08 kill switch), a Connect action in the UI.
 2. Wider interoperability: the kernel test covers handshake and one echo over IPv4. Not covered: rekeying, roaming, IPv6 endpoints, MTU edge cases, sustained traffic.
 3. Real-device and other-ABI runs; battery and keepalive behaviour (Phase 09).
 4. Linked third-party licenses: confirm from the CI listing before shipping a release (LICENSES_AND_NOTICES.md).

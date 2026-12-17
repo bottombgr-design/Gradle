@@ -134,3 +134,6 @@ All dated 2026-12-11.
 
 ## D-021: Engine tunnels refuse wide routes until the kill switch exists
 Status: Decided. An engine tunnel is established only for routes no wider than /8 (IPv4) or /16 (IPv6), an MTU of 1280..1500 and at most 256 routes (`TunConfig.forEngine`). A full tunnel would send everything into the tunnel with no kill switch behind it, so it is refused with a message naming the kill switch (Phase 08). An engine that fails or stops fails the tunnel; packets are dropped and counted, never sent direct.
+
+## D-022: JNI callback method IDs are resolved on the NativeCallbacks interface
+Status: Decided. The shim first resolved `protect` and `log` on the class of the first callbacks object, so a second implementing class aborted the process under CheckJNI. Found by WireGuardTunnelTest. IDs are now resolved once on the interface.
