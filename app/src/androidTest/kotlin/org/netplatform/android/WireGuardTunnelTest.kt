@@ -87,12 +87,18 @@ class WireGuardTunnelTest {
         fun receive(): ByteArray {
             val buffer = ByteArray(2048)
             val n = JniWireGuardBridge.readFromTunnel(handle, buffer, 20_000)
-            assertTrue("the server received nothing through the tunnel (code $n)", n > 0)
+            assertTrue("the server received nothing through the tunnel (code $n); ${diagnostics()}", n > 0)
             return buffer.copyOf(n)
         }
 
         fun send(packet: ByteArray) = assertTrue(JniWireGuardBridge.writeToTunnel(handle, packet, packet.size))
     }
+
+    @Volatile private var lastCounters: Any? = null
+    private val watcher = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default + kotlinx.coroutines.SupervisorJob())
+
+    private fun diagnostics(): String =
+        "tunnel counters=$lastCounters; engine stats=${backend.statistics()}; engine log: ${log.exportText()}"
 
     private lateinit var clientKeys: Keys
     private var server: Server? = null
@@ -112,6 +118,7 @@ class WireGuardTunnelTest {
     fun tearDown() {
         VpnLauncher.stop(context)
         runCatching { waitFor(VpnState.STOPPED) }
+        watcher.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         server?.stop()
     }
 
@@ -144,6 +151,7 @@ class WireGuardTunnelTest {
     private fun connect(profile: WireGuardProfile) {
         val result = WireGuardTunnelPlan.create(profile, backend, late) { WireGuardEngine(backend) }
         val plan = (result as WireGuardPlanResult.Ready).plan
+        watcher.launch { VpnRuntime.counters.collect { lastCounters = it } }
         EngineTunnelRegistry.submit(plan)
         VpnLauncher.start(context)
     }
@@ -196,7 +204,7 @@ class WireGuardTunnelTest {
         try {
             socket.receive(reply)
         } catch (e: SocketTimeoutException) {
-            error("the reply never came back through the tunnel; engine log: ${log.exportText()}")
+            error("the reply never came back through the tunnel; ${diagnostics()}")
         }
         assertEquals("10.9.0.2", reply.address.hostAddress)
         return reply.data.copyOf(reply.length)
