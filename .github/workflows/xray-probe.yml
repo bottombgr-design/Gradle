@@ -19,13 +19,12 @@ jobs:
           go mod init probe
           go get github.com/xtls/xray-core@latest 2>&1 | tail -5
           d=$(go list -m -f '{{.Dir}}' github.com/xtls/xray-core)
-          echo "=== TunFdKey"; grep -rn "TunFdKey" "$d/common/platform" | head -3; grep -n "func NewEnvFlag" -A12 "$d/common/platform/platform.go"; grep -n "func (f EnvFlag) GetValue" -A10 "$d/common/platform/platform.go"
-          echo "=== control.Func"; grep -rn "^type Func" "$d/transport/internet/"*/ 2>/dev/null | head; grep -rn "control "" "$d/transport/internet/system_dialer.go"
-          echo "=== system_dialer RegisterDialerController"; sed -n 195,230p "$d/transport/internet/system_dialer.go"
-          echo "=== infra/conf tun"; ls "$d/infra/conf" | grep -i tun; cat "$d/infra/conf/tun.go" 2>/dev/null | head -80
-          echo "=== proxy/tun README"; cat "$d/proxy/tun/README.md" | head -60
+          echo "=== control.Func"; grep -rn "^type Func" "$d/transport/internet/" | head -5; grep -n "control" "$d/transport/internet/system_dialer.go" | head -8
+          echo "=== RegisterDialerController"; sed -n 195,230p "$d/transport/internet/system_dialer.go"
+          echo "=== infra/conf tun"; ls "$d/infra/conf" | grep -i tun; cat "$d/infra/conf/tun.go" | head -80
+          echo "=== proxy/tun README"; head -60 "$d/proxy/tun/README.md"
           echo "=== tun config.proto"; cat "$d/proxy/tun/config.proto"
-          echo "=== freedom redirect"; grep -n "redirect" -i "$d/infra/conf/freedom.go" | head
+          echo "=== freedom redirect"; grep -n -i redirect "$d/infra/conf/freedom.go" | head
           echo "=== StartInstance"; sed -n 20,60p "$d/core/functions.go"
-          echo "=== gvisor stack: addresses / icmp"; grep -n "Gateway\|AddProtocolAddress\|icmp" -i "$d/proxy/tun/stack_gvisor.go" | head -20
-          echo "=== handler: how tun inbound needs sniffing/routing"; sed -n 1,80p "$d/proxy/tun/handler.go"
+          echo "=== gvisor stack"; grep -n -i -e Gateway -e AddProtocolAddress -e icmp "$d/proxy/tun/stack_gvisor.go" | head -20
+          echo "=== handler"; sed -n 1,90p "$d/proxy/tun/handler.go"
