@@ -19,12 +19,8 @@ jobs:
           go mod init probe
           go get github.com/xtls/xray-core@latest 2>&1 | tail -5
           d=$(go list -m -f '{{.Dir}}' github.com/xtls/xray-core)
-          echo "=== control.Func"; grep -rn "^type Func" "$d/transport/internet/" | head -5; grep -n "control" "$d/transport/internet/system_dialer.go" | head -8
-          echo "=== RegisterDialerController"; sed -n 195,230p "$d/transport/internet/system_dialer.go"
-          echo "=== infra/conf tun"; ls "$d/infra/conf" | grep -i tun; cat "$d/infra/conf/tun.go" | head -80
-          echo "=== proxy/tun README"; head -60 "$d/proxy/tun/README.md"
-          echo "=== tun config.proto"; cat "$d/proxy/tun/config.proto"
-          echo "=== freedom redirect"; grep -n -i redirect "$d/infra/conf/freedom.go" | head
-          echo "=== StartInstance"; sed -n 20,60p "$d/core/functions.go"
-          echo "=== gvisor stack"; grep -n -i -e Gateway -e AddProtocolAddress -e icmp "$d/proxy/tun/stack_gvisor.go" | head -20
-          echo "=== handler"; sed -n 1,90p "$d/proxy/tun/handler.go"
+          echo "=== distro/all"; ls "$d/main/distro/all"; sed -n 1,60p "$d/main/distro/all/all.go"
+          echo "=== main/json"; ls "$d/main/json"; head -30 "$d/main/json/json.go"
+          s=$(go list -m -f '{{.Dir}}' github.com/sagernet/sing); echo "=== sing control.Func"; grep -rn "^type Func" "$s/common/control"
+          echo "=== listener controller"; sed -n 180,200p "$d/transport/internet/system_listener.go"
+          echo "=== core.Instance API"; grep -n "^func (s \*Instance)" "$d/core/xray.go" | head -30
