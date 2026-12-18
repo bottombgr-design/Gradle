@@ -44,8 +44,18 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - name: Build the native WireGuard library (x86_64 for the emulator)
-        run: native/engines/build-android.sh "$PWD/native/engines/build/jniLibs" x86_64
+      - name: Free disk space (the emulator image needs about 7.5 GB)
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+      - name: Build the native engines library (x86_64 for the emulator)
+        run: |
+          native/engines/build-android.sh "$PWD/native/engines/build/jniLibs" x86_64
+          ls -l native/engines/build/jniLibs/x86_64/
+          # The Go caches are not needed any more and take gigabytes.
+          go clean -cache -modcache
+          df -h / | tail -1
       - uses: gradle/actions/setup-gradle@v5
       - name: Enable KVM
         run: |
