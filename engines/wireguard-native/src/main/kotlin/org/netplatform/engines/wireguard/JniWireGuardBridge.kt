@@ -2,16 +2,16 @@ package org.netplatform.engines.wireguard
 
 
 /**
- * The real [NativeWireGuardBridge]: JNI into libnpwg.so (wireguard-go, built from
- * native/wireguard). If the library is missing for this ABI it reports [isLoaded] = false and
+ * The real [NativeWireGuardBridge]: JNI into libnpengines.so (wireguard-go, built from
+ * native/engines). If the library is missing for this ABI it reports [isLoaded] = false and
  * every start fails closed.
  *
- * The native function names are fixed by the C symbols in native/wireguard/lib/jni.c.
+ * The native function names are fixed by the C symbols in native/engines/lib/jni.c.
  */
 object JniWireGuardBridge : NativeWireGuardBridge {
     private val loaded: Boolean by lazy {
         try {
-            System.loadLibrary("npwg")
+            System.loadLibrary("npengines")
             true
         } catch (_: UnsatisfiedLinkError) {
             false

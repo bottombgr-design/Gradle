@@ -19,7 +19,7 @@ import (
 	"time"
 	"unsafe"
 
-	"org.netplatform/wgbridge/internal/tunnel"
+	wg "org.netplatform/engines/internal/wireguard"
 )
 
 const (
@@ -33,17 +33,17 @@ const (
 var (
 	mu      sync.Mutex
 	nextID  int32 = 1
-	tunnels       = map[int32]*tunnel.Tunnel{}
+	tunnels       = map[int32]*wg.Tunnel{}
 )
 
-func lookup(h C.int) *tunnel.Tunnel {
+func lookup(h C.int) *wg.Tunnel {
 	mu.Lock()
 	defer mu.Unlock()
 	return tunnels[int32(h)]
 }
 
 //export np_wg_version
-func np_wg_version() *C.char { return C.CString("np-wgbridge-1") }
+func np_wg_version() *C.char { return C.CString("np-engines-1") }
 
 //export np_wg_free
 func np_wg_free(p *C.char) { C.free(unsafe.Pointer(p)) }
@@ -59,7 +59,7 @@ func np_wg_turn_on(uapi *C.char, mtu C.int, protect C.np_protect_fn, logf C.np_l
 		return errInvalidArgument
 	}
 	cfg := C.GoStringN(uapi, C.int(C.strnlen(uapi, maxConfigBytes)))
-	t, err := tunnel.New(cfg, int(mtu),
+	t, err := wg.New(cfg, int(mtu),
 		func(fd int) error {
 			if C.np_call_protect(protect, ctx, C.int(fd)) == 0 {
 				return errors.New("denied")
@@ -75,7 +75,7 @@ func np_wg_turn_on(uapi *C.char, mtu C.int, protect C.np_protect_fn, logf C.np_l
 			C.np_call_log(logf, ctx, C.int(level), cs)
 		})
 	switch {
-	case errors.Is(err, tunnel.ErrProtect):
+	case errors.Is(err, wg.ErrProtect):
 		return errProtect
 	case err != nil:
 		return errConfig

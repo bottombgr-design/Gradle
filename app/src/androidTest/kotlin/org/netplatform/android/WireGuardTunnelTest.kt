@@ -107,7 +107,7 @@ class WireGuardTunnelTest {
     @Before
     fun setUp() {
         assumeTrue("X25519 key generation needs API 33", Build.VERSION.SDK_INT >= 33)
-        assumeTrue("libnpwg.so must load", JniWireGuardBridge.isLoaded)
+        assumeTrue("libnpengines.so must load", JniWireGuardBridge.isLoaded)
         grantVpnConsent()
         VpnLauncher.stop(context)
         waitFor(VpnState.STOPPED)

@@ -11,12 +11,12 @@ Status (2026-12-16): the native library is built and tested; it is **not yet con
 ```
 dispatcher --IpPacketPort--> WireGuardNativeBackend --NativeWireGuardBridge--> JniWireGuardBridge (Kotlin, JNI)
    (engines/wireguard, JVM, unit-tested)                 (engines/wireguard-native, Android)
-                                         libnpwg.so:  lib/jni.c --> lib/main.go (C exports) --> internal/tunnel
+                                         libnpengines.so:  lib/jni.c --> lib/main.go (C exports) --> internal/wireguard
                                                                          wireguard-go device
                                                                          queueTun   (bounded packet queues, no fd)
                                                                          protectedBind (UDP, protect before bind)
 ```
-- `native/wireguard/internal/tunnel` (pure Go, tested on the CI host with a real two-peer handshake over loopback):
+- `native/engines/internal/wireguard` (pure Go, tested on the CI host with a real two-peer handshake over loopback):
   - `queueTun`: a `tun.Device` over two bounded queues (256 packets). `Inject` feeds packets in, `Extract` takes
     decrypted packets out. Neither blocks the caller indefinitely. Overflow is dropped and counted.
   - `protectedBind`: a UDP `conn.Bind`. Each socket is passed to the protect callback inside the socket's
@@ -25,14 +25,14 @@ dispatcher --IpPacketPort--> WireGuardNativeBackend --NativeWireGuardBridge--> J
   - `Tunnel.Stats` returns only public statistics lines. wireguard-go's own status output contains the private key,
     so it never leaves the Go package.
   - Errors carry no configuration text.
-- `native/wireguard/lib`: C exports (`np_wg_*`) and the JNI adapter, built as one `libnpwg.so` per ABI by
-  `native/wireguard/build-android.sh` (Go c-shared, NDK clang, API 29, 16 KiB page alignment, `-trimpath`).
+- `native/engines/lib`: C exports (`np_wg_*`) and the JNI adapter, built as one `libnpengines.so` per ABI by
+  `native/engines/build-android.sh` (Go c-shared, NDK clang, API 29, 16 KiB page alignment, `-trimpath`).
 - `engines/wireguard-native`: `JniWireGuardBridge` loads the library; if it is missing it reports "not loaded".
 - Kotlin `NativeCallbacks.protect` is called from Go threads (attached to the JVM once per thread);
   `WireGuardNativeBackend` forwards it to the `DescriptorProtector` supplied by the VPN service.
 
 ## Pinned version
-wireguard-go `v0.0.0-20261024220952-b3bc704ef0ee` (MIT). `native/wireguard/go.sum` is committed; CI fails if
+wireguard-go `v0.0.0-20261024220952-b3bc704ef0ee` (MIT). `native/engines/go.sum` is committed; CI fails if
 `go mod tidy` would change `go.mod` or `go.sum`.
 
 ## Verified

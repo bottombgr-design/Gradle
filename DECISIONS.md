@@ -137,3 +137,6 @@ Status: Decided. An engine tunnel is established only for routes no wider than /
 
 ## D-022: JNI callback method IDs are resolved on the NativeCallbacks interface
 Status: Decided. The shim first resolved `protect` and `log` on the class of the first callbacks object, so a second implementing class aborted the process under CheckJNI. Found by WireGuardTunnelTest. IDs are now resolved once on the interface.
+
+## D-023: One native library for all Go engines (`native/engines`, `libnpengines.so`)
+Status: Decided. Phase 05 needs WireGuard and Xray in the same process. Go does not support two Go c-shared libraries loaded into one process (two runtimes), so both engines are built into one library from one Go module. `native/wireguard` became `native/engines`, the library `libnpengines.so`, the WireGuard package `internal/wireguard`. No behavior change in this step; Xray is added next (D-024, pending). Inputs to D-024 from reading Xray-core v1.260327.0 (MPL-2.0, needs Go 1.26): the TUN inbound has no ICMP support, configures no addresses or routes and accepts connections to any destination; on Android it takes a file descriptor from the `XRAY_TUN_FD` variable and wraps it in gVisor's fd endpoint without ioctl, while the plain Linux build opens `/dev/net/tun` itself, so the socketpair approach can only be measured on Android.
