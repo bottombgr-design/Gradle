@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "org.netplatform.engines.wireguardnative"
+    namespace = "org.netplatform.engines.nativebridge"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
@@ -26,4 +26,5 @@ android {
 
 dependencies {
     api(project(":engines:wireguard"))
+    api(project(":engines:xray"))
 }

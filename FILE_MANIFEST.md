@@ -119,9 +119,9 @@
 | `design-system/theme/src/main/kotlin/org/netplatform/designsystem/theme/Theme.kt` | 00, 01 | App theme | In progress | Syntax, contrast 2026-12-11; not built | ThemeSelectionTest (not run) |
 | `design-system/theme/src/main/kotlin/org/netplatform/designsystem/theme/Type.kt` | 01 | Type | In progress | Syntax only 2026-12-11; not built | - |
 | `docs/architecture/wireguard-backend.md` | 03 | Design of option C and the unbuilt native work | In progress | Written; native side not built | - |
-| `engines/wireguard-native/build.gradle.kts` | 03 | Android module for the JNI bridge and libraries | Complete | Built in CI | - |
-| `engines/wireguard-native/consumer-rules.pro` | 03 | Keep rules for JNI | Complete | Not exercised (no minified build yet) | - |
-| `engines/wireguard-native/src/main/kotlin/org/netplatform/engines/wireguard/JniWireGuardBridge.kt` | 03 | JNI bridge | Complete | WireGuardJniTest, CI | - |
+| `engines/native-bridge/build.gradle.kts` | 03 | Android module for the JNI bridge and libraries | Complete | Built in CI | - |
+| `engines/native-bridge/consumer-rules.pro` | 03 | Keep rules for JNI | Complete | Not exercised (no minified build yet) | - |
+| `engines/native-bridge/src/main/kotlin/org/netplatform/engines/wireguard/JniWireGuardBridge.kt` | 03 | JNI bridge | Complete | WireGuardJniTest, CI | - |
 | `engines/wireguard/build.gradle.kts` | 03 | Module build | In progress | Not built | - |
 | `engines/wireguard/src/main/kotlin/org/netplatform/engines/wireguard/NativeWireGuard.kt` | 03 | NativeWireGuardBridge interface, packet port | Complete | Compiled with -Werror and passed (Kotlin 2.0.21, local) 2026-12-15; not built with the pinned toolchain | - |
 | `engines/wireguard/src/main/kotlin/org/netplatform/engines/wireguard/NotLoadedWireGuardBridge.kt` | 03 | NotLoadedWireGuardBridge | Complete | Compiled with -Werror and passed (Kotlin 2.0.21, local) 2026-12-15; not built with the pinned toolchain | - |

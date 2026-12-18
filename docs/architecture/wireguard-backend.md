@@ -10,7 +10,7 @@ Status (2026-12-16): the native library is built and tested; it is **not yet con
 ## Shape
 ```
 dispatcher --IpPacketPort--> WireGuardNativeBackend --NativeWireGuardBridge--> JniWireGuardBridge (Kotlin, JNI)
-   (engines/wireguard, JVM, unit-tested)                 (engines/wireguard-native, Android)
+   (engines/wireguard, JVM, unit-tested)                 (engines/native-bridge, Android)
                                          libnpengines.so:  lib/jni.c --> lib/main.go (C exports) --> internal/wireguard
                                                                          wireguard-go device
                                                                          queueTun   (bounded packet queues, no fd)
@@ -27,7 +27,7 @@ dispatcher --IpPacketPort--> WireGuardNativeBackend --NativeWireGuardBridge--> J
   - Errors carry no configuration text.
 - `native/engines/lib`: C exports (`np_wg_*`) and the JNI adapter, built as one `libnpengines.so` per ABI by
   `native/engines/build-android.sh` (Go c-shared, NDK clang, API 29, 16 KiB page alignment, `-trimpath`).
-- `engines/wireguard-native`: `JniWireGuardBridge` loads the library; if it is missing it reports "not loaded".
+- `engines/native-bridge`: `JniWireGuardBridge` loads the library; if it is missing it reports "not loaded".
 - Kotlin `NativeCallbacks.protect` is called from Go threads (attached to the JVM once per thread);
   `WireGuardNativeBackend` forwards it to the `DescriptorProtector` supplied by the VPN service.
 
