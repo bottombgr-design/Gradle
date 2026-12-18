@@ -52,6 +52,7 @@ fun NetworkPlatformApp(
     wireGuard: WireGuardProfileService,
     wireGuardLog: EngineLog,
     onToggleVpn: () -> Unit,
+    onConnectWireGuard: suspend (String) -> String?,
 ) {
     val screenStates = rememberSaveableStateHolder()
     BackHandler(enabled = current.back() != null) { current.back()?.let(onNavigate) }
@@ -78,6 +79,7 @@ fun NetworkPlatformApp(
                         service = wireGuard,
                         log = wireGuardLog,
                         backendAvailable = engines.any { it.descriptor.id.value == "wireguard" && it.availability == EngineAvailability.Available },
+                        onConnect = onConnectWireGuard,
                     )
                     Destination.SCANNER -> ScannerScreen()
                     Destination.APPLICATIONS -> ApplicationsScreen()

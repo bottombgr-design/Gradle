@@ -14,6 +14,7 @@
     <string name="wg_corrupt_decrypt">Cannot be decrypted. It was changed or its key is gone.</string>
     <string name="wg_corrupt_invalid">Content is not a valid profile</string>
     <string name="wg_delete">Delete</string>
+    <string name="wg_connect">Connect</string>
     <string name="wg_import">Import profile</string>
     <string name="wg_name">Profile name</string>
     <string name="wg_config">Paste configuration</string>

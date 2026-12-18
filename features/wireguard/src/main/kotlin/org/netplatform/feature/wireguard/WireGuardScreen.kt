@@ -44,13 +44,20 @@ import org.netplatform.engines.wireguard.WireGuardProfileService
  * so a pasted private key is not written into saved instance state.
  */
 @Composable
-fun WireGuardScreen(service: WireGuardProfileService, log: EngineLog, backendAvailable: Boolean) {
+fun WireGuardScreen(
+    service: WireGuardProfileService,
+    log: EngineLog,
+    backendAvailable: Boolean,
+    /** Starts a connection with the stored profile. Returns null when it started, else a message to show. */
+    onConnect: suspend (profileId: String) -> String?,
+) {
     val scope = rememberCoroutineScope()
     var profiles by remember { mutableStateOf<List<ProfileSummary>?>(null) }
     var name by remember { mutableStateOf("") }
     var config by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<ImportResult?>(null) }
     var entries by remember { mutableStateOf(log.snapshot()) }
+    var connectMessage by remember { mutableStateOf<String?>(null) }
 
     suspend fun reload() {
         profiles = withContext(Dispatchers.IO) { service.list() }
@@ -64,17 +71,23 @@ fun WireGuardScreen(service: WireGuardProfileService, log: EngineLog, backendAva
             tone = StatusTone.INACTIVE,
         )
         SectionTitle(stringResource(R.string.wg_profiles))
+        connectMessage?.let { StatusLabel(it, StatusTone.FAILURE) }
         val list = profiles
         when {
             list == null -> Text(stringResource(R.string.wg_loading))
             list.isEmpty() -> EmptyState(stringResource(R.string.wg_empty), stringResource(R.string.wg_empty_detail))
             else -> list.forEach { profile ->
-                ProfileCard(profile) {
-                    scope.launch {
-                        withContext(Dispatchers.IO) { service.delete(profile.id) }
-                        reload()
-                    }
-                }
+                ProfileCard(
+                    profile = profile,
+                    canConnect = backendAvailable,
+                    onConnect = { scope.launch { connectMessage = onConnect(profile.id) } },
+                    onDelete = {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { service.delete(profile.id) }
+                            reload()
+                        }
+                    },
+                )
             }
         }
         SettingSection(stringResource(R.string.wg_log)) {
@@ -136,7 +149,7 @@ fun WireGuardScreen(service: WireGuardProfileService, log: EngineLog, backendAva
 }
 
 @Composable
-private fun ProfileCard(profile: ProfileSummary, onDelete: () -> Unit) {
+private fun ProfileCard(profile: ProfileSummary, canConnect: Boolean, onConnect: () -> Unit, onDelete: () -> Unit) {
     val corrupt = profile.corrupt
     ProtocolCard(
         name = profile.name ?: profile.id,
@@ -154,8 +167,13 @@ private fun ProfileCard(profile: ProfileSummary, onDelete: () -> Unit) {
         tone = if (corrupt == null) StatusTone.INACTIVE else StatusTone.FAILURE,
         detail = if (corrupt == null) stringResource(R.string.wg_peers, profile.peerCount) else null,
     ) {
-        OutlinedButton(onClick = onDelete, modifier = Modifier.heightIn(min = MinTouchTarget)) {
-            Text(stringResource(R.string.wg_delete))
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.small)) {
+            if (corrupt == null) {
+                PrimaryButton(text = stringResource(R.string.wg_connect), enabled = canConnect, onClick = onConnect)
+            }
+            OutlinedButton(onClick = onDelete, modifier = Modifier.heightIn(min = MinTouchTarget)) {
+                Text(stringResource(R.string.wg_delete))
+            }
         }
     }
 }

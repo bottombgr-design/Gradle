@@ -24,12 +24,17 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.netplatform.android.app.NetworkPlatformApp
+import org.netplatform.android.engine.WireGuardPlanResult
 import org.netplatform.android.app.ThemeViewModel
 import org.netplatform.android.navigation.Destination
 import org.netplatform.core.common.VpnEvent
 import org.netplatform.core.common.VpnState
 import org.netplatform.core.networkstate.NetworkStateObserver
+import org.netplatform.core.vpnservice.EngineTunnelPlan
+import org.netplatform.core.vpnservice.EngineTunnelRegistry
 import org.netplatform.core.vpnservice.VpnLauncher
 import org.netplatform.core.vpnservice.VpnRuntime
 import org.netplatform.designsystem.theme.NetworkPlatformTheme
@@ -45,13 +50,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Held here, not in the registry, which forgets a plan after 30 seconds; consent can take longer. */
+    private var pendingPlan: EngineTunnelPlan? = null
+
     private val networkObserver: NetworkStateObserver
         get() = (application as NetworkPlatformApplication).container.networkObserver
 
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
-            VpnLauncher.start(this)
+            startService()
         } else {
+            pendingPlan = null
             VpnRuntime.dispatch(VpnEvent.ConsentDenied)
         }
     }
@@ -92,6 +101,7 @@ class MainActivity : ComponentActivity() {
                             wireGuard = (application as NetworkPlatformApplication).container.wireGuardProfileService,
                             wireGuardLog = (application as NetworkPlatformApplication).container.wireGuardLog,
                             onToggleVpn = ::toggleVpn,
+                            onConnectWireGuard = ::connectWireGuard,
                         )
                     }
                 }
@@ -114,8 +124,34 @@ class MainActivity : ComponentActivity() {
         when (VpnRuntime.status.value.state) {
             VpnState.STARTING, VpnState.STOPPING -> Unit
             VpnState.RUNNING -> VpnLauncher.stop(this)
-            VpnState.STOPPED, VpnState.FAILED -> startVpnFlow()
+            VpnState.STOPPED, VpnState.FAILED -> {
+                pendingPlan = null
+                startVpnFlow()
+            }
         }
+    }
+
+    /** Returns null when the connection is being started, else a message for the user. */
+    private suspend fun connectWireGuard(profileId: String): String? {
+        val state = VpnRuntime.status.value.state
+        if (state != VpnState.STOPPED && state != VpnState.FAILED) return getString(R.string.connect_busy)
+        val container = (application as NetworkPlatformApplication).container
+        // Decrypts the profile, so it stays off the main thread.
+        return when (val result = withContext(Dispatchers.IO) { container.wireGuardPlan(profileId) }) {
+            is WireGuardPlanResult.Rejected -> result.reason
+            is WireGuardPlanResult.Ready -> {
+                pendingPlan = result.plan
+                startVpnFlow()
+                null
+            }
+        }
+    }
+
+    // The plan goes to the service only now, after consent, so it cannot expire while a dialog is open.
+    private fun startService() {
+        pendingPlan?.let(EngineTunnelRegistry::submit)
+        pendingPlan = null
+        VpnLauncher.start(this)
     }
 
     // The two system dialogs must not overlap, so ask for notifications first, then consent.
@@ -131,6 +167,6 @@ class MainActivity : ComponentActivity() {
 
     private fun requestConsent() {
         val consent = VpnLauncher.prepareIntent(this)
-        if (consent == null) VpnLauncher.start(this) else vpnConsent.launch(consent)
+        if (consent == null) startService() else vpnConsent.launch(consent)
     }
 }
