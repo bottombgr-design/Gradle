@@ -121,5 +121,7 @@ private fun VpnFailure.messageRes(): Int = when (this) {
     VpnFailure.TUN_ESTABLISH_FAILED -> R.string.failure_establish
     VpnFailure.TUN_IO_FAILURE -> R.string.failure_io
     VpnFailure.SERVICE_STOPPED_UNEXPECTEDLY -> R.string.failure_service_stopped
+    VpnFailure.ENGINE_START_FAILED -> R.string.failure_engine_start
+    VpnFailure.ENGINE_STOPPED_UNEXPECTEDLY -> R.string.failure_engine_stopped
     VpnFailure.UNEXPECTED_ERROR -> R.string.failure_unexpected
 }

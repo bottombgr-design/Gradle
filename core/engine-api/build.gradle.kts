@@ -17,6 +17,7 @@ kotlin {
 
 dependencies {
     api(project(":core:common"))
+    api(project(":core:tun"))
     api(project(":core:security"))
     api(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit4)

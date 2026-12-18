@@ -15,6 +15,9 @@ internal class TunSession(
     onFailure: (Throwable) -> Unit,
 ) : AutoCloseable {
     val counters = PacketCounters()
+
+    /** Writes to the tunnel. Shares the descriptor; closing it is [close]'s job, not the stream's. */
+    val output: java.io.OutputStream = java.io.FileOutputStream(descriptor.fileDescriptor)
     private val reader = TunReader(FileInputStream(descriptor.fileDescriptor), sink, counters, onFailure)
     private val closed = AtomicBoolean(false)
 

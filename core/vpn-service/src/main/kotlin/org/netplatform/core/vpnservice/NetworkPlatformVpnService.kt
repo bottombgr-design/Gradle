@@ -8,18 +8,23 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import java.io.IOException
 import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.netplatform.core.common.EngineTunResult
 import org.netplatform.core.common.TunConfig
 import org.netplatform.core.common.VpnEvent
 import org.netplatform.core.common.VpnFailure
 import org.netplatform.core.common.VpnState
+import org.netplatform.core.engineapi.EnginePump
 import org.netplatform.core.networkstate.NetworkStateObserver
 import org.netplatform.core.tun.PacketSink
 
@@ -34,6 +39,11 @@ class NetworkPlatformVpnService : VpnService() {
     private var scope: CoroutineScope? = null
     private var networks: NetworkStateObserver? = null
     private var lastStartId = 0
+    private var plan: EngineTunnelPlan? = null
+
+    /** Read by the tunnel reader thread. Null means no engine is ready: packets are dropped. */
+    @Volatile
+    private var pump: EnginePump? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -77,8 +87,15 @@ class NetworkPlatformVpnService : VpnService() {
             leaveForeground()
             return
         }
-        val config = TunConfig.TestRangeOnly
-        if (!config.capturesOnlyNarrowRanges()) {
+        val requested = EngineTunnelRegistry.take()
+        val config = requested?.tunConfig ?: TunConfig.TestRangeOnly
+        // Checked here again whoever built the plan: the service never captures wide routes.
+        val acceptable = if (requested == null) {
+            config.capturesOnlyNarrowRanges()
+        } else {
+            TunConfig.forEngine(config.mtu, config.addresses, config.routes) is EngineTunResult.Ready
+        }
+        if (!acceptable) {
             fail(VpnFailure.UNSUPPORTED_CONFIGURATION)
             return
         }
@@ -106,13 +123,56 @@ class NetworkPlatformVpnService : VpnService() {
         }
         val newSession = TunSession(
             descriptor,
-            // Phase 02 discards packets. The dispatcher arrives in Phase 05.
-            PacketSink { _, _, _ -> },
+            // Without an engine, packets are discarded (Phase 02 test tunnel). With one, they go
+            // to its pump; until the pump exists they are dropped, never sent anywhere else.
+            PacketSink { info, buffer, length -> pump?.uplink?.onPacket(info, buffer, length) },
         ) { main.post { if (session != null) fail(VpnFailure.TUN_IO_FAILURE) } }
         session = newSession
         newSession.start()
         startBackgroundWork(newSession)
-        VpnRuntime.dispatch(VpnEvent.Established)
+        if (requested == null) VpnRuntime.dispatch(VpnEvent.Established) else startEngine(requested, newSession)
+    }
+
+    /** The tunnel stays in STARTING until the engine is running. Packets are dropped meanwhile. */
+    private fun startEngine(requested: EngineTunnelPlan, active: TunSession) {
+        plan = requested
+        val services = object : TunnelServices {
+            override fun protect(fd: Int): Boolean = this@NetworkPlatformVpnService.protect(fd)
+
+            override suspend fun resolve(host: String): List<String>? {
+                val network = networks?.underlyingNetwork?.value ?: return null
+                return withContext(Dispatchers.IO) {
+                    try {
+                        network.getAllByName(host).mapNotNull { it.hostAddress }
+                    } catch (_: IOException) {
+                        null
+                    }
+                }
+            }
+        }
+        scope?.launch {
+            // Not cancellable: an engine that is half started must still be stopped below.
+            val result = withContext(Dispatchers.IO + NonCancellable) { requested.start(services) }
+            if (session !== active) {
+                // The tunnel ended while the engine was starting.
+                withContext(Dispatchers.IO + NonCancellable) { requested.stop() }
+                return@launch
+            }
+            when (result) {
+                is EngineStartResult.Started -> {
+                    val newPump = EnginePump(result.port, active.output, {
+                        main.post { if (session === active) fail(VpnFailure.ENGINE_STOPPED_UNEXPECTEDLY) }
+                    })
+                    pump = newPump
+                    newPump.start()
+                    VpnRuntime.dispatch(VpnEvent.Established)
+                }
+                is EngineStartResult.Failed -> {
+                    Log.w(TAG, "engine start failed: ${result.message}")
+                    fail(VpnFailure.ENGINE_START_FAILED)
+                }
+            }
+        }
     }
 
     private fun startBackgroundWork(active: TunSession) {
@@ -159,10 +219,14 @@ class NetworkPlatformVpnService : VpnService() {
     private fun releaseResources() {
         scope?.cancel()
         scope = null
+        pump?.stop()
+        pump = null
         networks?.stop()
         networks = null
         session?.close()
         session = null
+        plan?.let { engineScope.launch { it.stop() } }
+        plan = null
         VpnRuntime.publishCounters(null)
     }
 
@@ -184,6 +248,10 @@ class NetworkPlatformVpnService : VpnService() {
 
     companion object {
         const val TAG = "NpVpn"
+
+        /** Outlives any one service instance so that stopping an engine is never lost. */
+        private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
         const val ACTION_START = "org.netplatform.android.action.START_TUNNEL"
         const val ACTION_STOP = "org.netplatform.android.action.STOP_TUNNEL"
         private const val COUNTER_INTERVAL_MILLIS = 1_000L
