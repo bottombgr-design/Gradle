@@ -16,10 +16,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     sourceSets {
-        // libnpwg.so is built by native/wireguard/build-android.sh (Go + Android NDK). When it
+        // libnpengines.so is built by native/engines/build-android.sh (Go + Android NDK). When it
         // has not been built the directory is absent and the bridge reports "not loaded".
         getByName("main").jniLibs.directories.add(
-            rootProject.layout.projectDirectory.dir("native/wireguard/build/jniLibs").asFile.path,
+            rootProject.layout.projectDirectory.dir("native/engines/build/jniLibs").asFile.path,
         )
     }
 }

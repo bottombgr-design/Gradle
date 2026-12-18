@@ -22,7 +22,7 @@ interface NativeCallbacks {
 }
 
 /**
- * What the native wireguard-go wrapper provides (native/wireguard). The Go side implements a
+ * What the native wireguard-go wrapper provides (native/engines). The Go side implements a
  * tun device that exchanges packets with [writeToTunnel] and [readFromTunnel] instead of owning
  * a file descriptor, so the dispatcher stays the only owner of the system tunnel
  * (DECISIONS.md D-016, option C).

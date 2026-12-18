@@ -1,6 +1,6 @@
 // Package tunnel runs wireguard-go inside the app process. It never opens a TUN device and
 // never opens a socket that has not been passed to the protect callback first.
-package tunnel
+package wireguard
 
 import (
 	"os"

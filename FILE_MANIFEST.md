@@ -175,18 +175,18 @@
 | `gradle/wrapper/gradle-wrapper.properties` | 00 | Gradle distribution pin | In progress | Generated; not run | - |
 | `gradlew.bat` | 00 | Wrapper script, Windows | In progress | Generated; not run | - |
 | `gradlew` | 00 | Wrapper script, Unix | In progress | Starts; download blocked | - |
-| `native/wireguard/build-android.sh` | 03 | Builds libnpwg.so per ABI | Complete | Run in CI | - |
-| `native/wireguard/go.mod` | 03 | Go module, pinned wireguard-go | Complete | CI: go mod tidy clean | - |
-| `native/wireguard/go.sum` | 03 | Go module checksums | Complete | CI: go mod verify | - |
-| `native/wireguard/internal/tunnel/bind.go` | 03 | UDP bind that protects sockets before bind | Complete | Go tests, CI | - |
-| `native/wireguard/internal/tunnel/interop_test.go` | 03 | Interop test against the kernel peer | Complete | Run in CI (`interop-kernel`); skipped elsewhere | - |
-| `native/wireguard/internal/tunnel/tundev.go` | 03 | In-memory tun device | Complete | Go tests, CI | - |
-| `native/wireguard/internal/tunnel/tunnel.go` | 03 | Tunnel, filtered statistics | Complete | Go tests, CI | - |
-| `native/wireguard/internal/tunnel/tunnel_test.go` | 03 | Go tests | Complete | go test -race, CI | - |
-| `native/wireguard/internal/tunnel/util.go` | 03 | Helper | Complete | Go vet, CI | - |
-| `native/wireguard/lib/jni.c` | 03 | JNI adapter | Complete | Cross-compiled in CI; exercised by WireGuardJniTest | - |
-| `native/wireguard/lib/main.go` | 03 | C exports of the library | Complete | Cross-compiled in CI; exercised by WireGuardJniTest | - |
-| `native/wireguard/lib/np_wg.h` | 03 | C callback types | Complete | Cross-compiled in CI | - |
+| `native/engines/build-android.sh` | 03 | Builds libnpengines.so per ABI | Complete | Run in CI | - |
+| `native/engines/go.mod` | 03 | Go module, pinned wireguard-go | Complete | CI: go mod tidy clean | - |
+| `native/engines/go.sum` | 03 | Go module checksums | Complete | CI: go mod verify | - |
+| `native/engines/internal/wireguard/bind.go` | 03 | UDP bind that protects sockets before bind | Complete | Go tests, CI | - |
+| `native/engines/internal/wireguard/interop_test.go` | 03 | Interop test against the kernel peer | Complete | Run in CI (`interop-kernel`); skipped elsewhere | - |
+| `native/engines/internal/wireguard/tundev.go` | 03 | In-memory tun device | Complete | Go tests, CI | - |
+| `native/engines/internal/wireguard/tunnel.go` | 03 | Tunnel, filtered statistics | Complete | Go tests, CI | - |
+| `native/engines/internal/wireguard/tunnel_test.go` | 03 | Go tests | Complete | go test -race, CI | - |
+| `native/engines/internal/wireguard/util.go` | 03 | Helper | Complete | Go vet, CI | - |
+| `native/engines/lib/jni.c` | 03 | JNI adapter | Complete | Cross-compiled in CI; exercised by WireGuardJniTest | - |
+| `native/engines/lib/main.go` | 03 | C exports of the library | Complete | Cross-compiled in CI; exercised by WireGuardJniTest | - |
+| `native/engines/lib/np_wg.h` | 03 | C callback types | Complete | Cross-compiled in CI | - |
 | `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/EnginePump.kt` | 03 | Moves packets between the system tunnel and an engine, drops when the engine refuses | Complete | EnginePumpTest (11) and WireGuardTunnelTest | - |
 | `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/EngineTunnelPlan.kt` | 03 | Hand-over of an engine plan to the service | Complete | EngineTunnelRegistryTest (4) and WireGuardTunnelTest | - |
 | `app/src/main/kotlin/org/netplatform/android/engine/WireGuardTunnelPlan.kt` | 03 | WireGuard plan: validates routes, starts and stops the engine | Complete | WireGuardTunnelTest (emulator) | - |

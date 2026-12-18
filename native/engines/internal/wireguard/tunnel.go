@@ -1,4 +1,4 @@
-package tunnel
+package wireguard
 
 import (
 	"errors"

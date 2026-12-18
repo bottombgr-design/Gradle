@@ -28,7 +28,7 @@ and it has no Android SDK or emulator.
 | Pure Kotlin compile, `-Werror` (Kotlin 2.0.21, not the pinned 2.4.20) | Passed |
 | 149 JVM unit tests (adds, over 121: UAPI text builder and statistics parser, native backend adapter against a fake bridge, redacted engine log, not-loaded bridge), run locally with JUnit and in CI | Passed |
 | 6 Go tests on wireguard-go (`go test -race`, two peers over loopback, incl. preshared key and keepalive), CI | Passed 2026-12-16 |
-| Cross-compile `libnpwg.so` for arm64-v8a, armeabi-v7a, x86_64, x86; JNI/`np_wg_*` symbols present; load segments 16 KiB aligned, CI | Passed 2026-12-16 |
+| Cross-compile `libnpengines.so` for arm64-v8a, armeabi-v7a, x86_64, x86; JNI/`np_wg_*` symbols present; load segments 16 KiB aligned, CI | Passed 2026-12-16 |
 | Interop: our library handshakes with the Linux kernel's WireGuard (independent implementation, GitHub runner, loopback) and gets an ICMP echo reply back through the tunnel, CI | Passed 2026-12-16 |
 | `WireGuardJniTest` (4 tests) on an API 36 x86_64 emulator, through the real JNI layer: library loads, two tunnels handshake and exchange a packet over loopback, refused protect fails the start, bad config rejected without quoting it, statistics hold no key | Passed 2026-12-16 |
 | All Kotlin sources, syntax errors only | None found |

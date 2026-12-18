@@ -19,7 +19,7 @@ import org.netplatform.engines.wireguard.JniWireGuardBridge
 import org.netplatform.engines.wireguard.NativeCallbacks
 
 /**
- * Runs the real libnpwg.so through the real JNI layer on the device: two in-process tunnels
+ * Runs the real libnpengines.so through the real JNI layer on the device: two in-process tunnels
  * handshake and exchange a packet over loopback. No VPN consent is involved.
  */
 @RunWith(AndroidJUnit4::class)
@@ -66,8 +66,8 @@ class WireGuardJniTest {
 
     @Test
     fun libraryLoadsAndReportsAVersion() {
-        assertTrue("libnpwg.so did not load for this ABI", JniWireGuardBridge.isLoaded)
-        assertEquals("np-wgbridge-1", JniWireGuardBridge.nativeVersion)
+        assertTrue("libnpengines.so did not load for this ABI", JniWireGuardBridge.isLoaded)
+        assertEquals("np-engines-1", JniWireGuardBridge.nativeVersion)
     }
 
     @Test

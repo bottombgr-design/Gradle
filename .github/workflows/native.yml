@@ -1,7 +1,7 @@
 name: native
 on:
   push:
-    branches: [feature/wireguard-native]
+    branches: [main, 'feature/**']
     paths: ['native/**', '.github/workflows/native.yml']
   pull_request:
     paths: ['native/**', '.github/workflows/native.yml']
@@ -16,7 +16,7 @@ jobs:
           go-version: stable
           cache: false
       - name: "Resolve modules (first run only, prints go.mod and go.sum to commit)"
-        working-directory: native/wireguard
+        working-directory: native/engines
         run: |
           if [ ! -f go.sum ]; then
             go mod tidy
@@ -24,22 +24,22 @@ jobs:
             echo "=== go.sum"; cat go.sum
           fi
       - name: Verify modules are tidy
-        working-directory: native/wireguard
+        working-directory: native/engines
         run: |
           go mod verify
           cp go.mod /tmp/go.mod.before && cp go.sum /tmp/go.sum.before
           go mod tidy
           diff /tmp/go.mod.before go.mod && diff /tmp/go.sum.before go.sum
       - name: Vet
-        working-directory: native/wireguard
+        working-directory: native/engines
         run: go vet ./internal/...
       - name: Third-party packages linked into the library
-        working-directory: native/wireguard
+        working-directory: native/engines
         run: |
           go list -deps ./internal/... | grep '\.' | sed -e 's#/[^/]*$##' | sort -u
           go list -deps -f '{{if .Module}}{{.Module.Path}} {{.Module.Version}}{{end}}' ./internal/... | sort -u
       - name: Test (race detector)
-        working-directory: native/wireguard
+        working-directory: native/engines
         run: go test -race -count=1 -v ./internal/...
 
   interop-kernel:
@@ -72,8 +72,8 @@ jobs:
           echo "NP_INTEROP_PEER_PUB=$PEER_PUB" >> "$GITHUB_ENV"
           echo "NP_INTEROP_PEER_PORT=51821" >> "$GITHUB_ENV"
       - name: Interoperability test against the kernel implementation
-        working-directory: native/wireguard
-        run: go test -count=1 -v -run TestInteropWithKernelWireGuard ./internal/tunnel/
+        working-directory: native/engines
+        run: go test -count=1 -v -run TestInteropWithKernelWireGuard ./internal/wireguard/
       - name: Kernel peer counters
         if: always()
         run: sudo wg-np show np-peer transfer
@@ -87,13 +87,13 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - name: Build libnpwg.so for every ABI
-        run: native/wireguard/build-android.sh "$PWD/native-libs"
+      - name: Build libnpengines.so for every ABI
+        run: native/engines/build-android.sh "$PWD/native-libs"
       - name: Check the libraries
         run: |
           NDK="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
           BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          for so in native-libs/*/libnpwg.so; do
+          for so in native-libs/*/libnpengines.so; do
             echo "== $so ($(du -h "$so" | cut -f1))"
             "$BIN/llvm-nm" -D --defined-only "$so" | grep -E " (Java_org_netplatform|np_wg_|JNI_OnLoad)" | awk '{print "  " $3}'
             for sym in JNI_OnLoad Java_org_netplatform_engines_wireguard_JniWireGuardBridge_nativeTurnOn np_wg_turn_on; do
@@ -106,5 +106,5 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: libnpwg
+          name: libnpengines
           path: native-libs

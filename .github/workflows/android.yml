@@ -22,7 +22,7 @@ jobs:
           go-version: stable
           cache: false
       - name: Build the native WireGuard library (all ABIs)
-        run: native/wireguard/build-android.sh "$PWD/native/wireguard/build/jniLibs" 
+        run: native/engines/build-android.sh "$PWD/native/engines/build/jniLibs" 
       - uses: gradle/actions/setup-gradle@v5
       - name: Build, unit tests and lint
         run: ./gradlew assembleDebug assembleDebugAndroidTest :core:common:test :core:tun:test :core:security:test :core:engine-api:test :engines:wireguard:test testDebugUnitTest lintDebug
@@ -45,7 +45,7 @@ jobs:
           go-version: stable
           cache: false
       - name: Build the native WireGuard library (x86_64 for the emulator)
-        run: native/wireguard/build-android.sh "$PWD/native/wireguard/build/jniLibs" x86_64
+        run: native/engines/build-android.sh "$PWD/native/engines/build/jniLibs" x86_64
       - uses: gradle/actions/setup-gradle@v5
       - name: Enable KVM
         run: |
@@ -59,7 +59,7 @@ jobs:
           target: google_apis
           script: |
             ./gradlew :app:connectedDebugAndroidTest || touch gradle-failed.marker
-            adb logcat -d -s NpVpn:V AndroidRuntime:E DEBUG:V libc:V npwg:V GoLog:V > vpn-logcat.txt
+            adb logcat -d -s NpVpn:V AndroidRuntime:E DEBUG:V libc:V npengines:V GoLog:V > vpn-logcat.txt
       - name: Print VPN service log
         if: always()
         run: cat vpn-logcat.txt || true

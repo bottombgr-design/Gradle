@@ -1,4 +1,4 @@
-module org.netplatform/wgbridge
+module org.netplatform/engines
 
 go 1.24.0
 

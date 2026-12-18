@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds libnpwg.so (wireguard-go + JNI adapter) for each Android ABI.
+# Builds libnpengines.so (wireguard-go + JNI adapter) for each Android ABI.
 # Needs: Go, and the Android NDK (ANDROID_NDK_HOME or ANDROID_NDK_LATEST_HOME).
 # Usage: build-android.sh [OUT_DIR] [abi ...]   (default: all four ABIs)
 set -euo pipefail
@@ -21,8 +21,8 @@ build() { # abi goarch triple [goarm]
     CC="$BIN/${triple}${API}-clang" \
     go build -trimpath -buildmode=c-shared \
       -ldflags "-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384" \
-      -o "$OUT/$abi/libnpwg.so" ./lib
-  rm -f "$OUT/$abi/libnpwg.h"   # the generated C header is not shipped
+      -o "$OUT/$abi/libnpengines.so" ./lib
+  rm -f "$OUT/$abi/libnpengines.h"   # the generated C header is not shipped
 }
 
 for abi in "${ABIS[@]}"; do
