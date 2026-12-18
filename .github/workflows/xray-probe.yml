@@ -19,13 +19,13 @@ jobs:
           go mod init probe
           go get github.com/xtls/xray-core@latest 2>&1 | tail -5
           d=$(go list -m -f '{{.Dir}}' github.com/xtls/xray-core)
-          echo "=== version"; go list -m github.com/xtls/xray-core
-          echo "=== go directive"; grep '^go ' "$d/go.mod"
-          echo "=== license head"; head -5 "$d/LICENSE"
-          echo "=== proxy/tun files"; ls "$d/proxy/tun"
-          echo "=== XRAY_TUN_FD"; grep -rn "XRAY_TUN_FD" "$d" --include=*.go | head
-          echo "=== android tun"; cat "$d/proxy/tun/tun_android.go" 2>/dev/null | head -60
-          echo "=== linux tun"; sed -n 1,80p "$d/proxy/tun/tun_linux.go" 2>/dev/null
-          echo "=== dialer controller hooks"; grep -rn "func RegisterDialerController\|func RegisterListenerController" "$d/transport" | head
-          echo "=== embedding entry points"; grep -n "^func New\|^func StartInstance\|func (s \*Instance) Start\|func (s \*Instance) Close" "$d/core/xray.go" "$d/core/"*.go | head
-          echo "=== infra/conf serial entry"; grep -rn "^func LoadJSONConfig\|^func BuildConfig\|func (c \*Config) Build" "$d/infra/conf/serial" | head
+          echo "=== TunFdKey"; grep -rn "TunFdKey" "$d/common/platform" | head -3; grep -n "func NewEnvFlag" -A12 "$d/common/platform/platform.go"; grep -n "func (f EnvFlag) GetValue" -A10 "$d/common/platform/platform.go"
+          echo "=== control.Func"; grep -rn "^type Func" "$d/transport/internet/"*/ 2>/dev/null | head; grep -rn "control "" "$d/transport/internet/system_dialer.go"
+          echo "=== system_dialer RegisterDialerController"; sed -n 195,230p "$d/transport/internet/system_dialer.go"
+          echo "=== infra/conf tun"; ls "$d/infra/conf" | grep -i tun; cat "$d/infra/conf/tun.go" 2>/dev/null | head -80
+          echo "=== proxy/tun README"; cat "$d/proxy/tun/README.md" | head -60
+          echo "=== tun config.proto"; cat "$d/proxy/tun/config.proto"
+          echo "=== freedom redirect"; grep -n "redirect" -i "$d/infra/conf/freedom.go" | head
+          echo "=== StartInstance"; sed -n 20,60p "$d/core/functions.go"
+          echo "=== gvisor stack: addresses / icmp"; grep -n "Gateway\|AddProtocolAddress\|icmp" -i "$d/proxy/tun/stack_gvisor.go" | head -20
+          echo "=== handler: how tun inbound needs sniffing/routing"; sed -n 1,80p "$d/proxy/tun/handler.go"
