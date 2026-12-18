@@ -2,7 +2,7 @@
 Updated: 2026-12-15
 
 ## Current phase
-Phase 03, engine API and WireGuard: **In progress. Native library built and tested in CI. Connected to the one VpnService through an engine pump; verified on an API 36 emulator against an in-process WireGuard server (traffic both ways, statistics, disconnect, reconnect, engine failure). No Connect button in the UI yet, no DNS, no full-tunnel routes.**
+Phase 03, engine API and WireGuard: **In progress. Native library built and tested in CI. Connected to the one VpnService through an engine pump; verified on an API 36 emulator against an in-process WireGuard server (traffic both ways, statistics, disconnect, reconnect, engine failure). A Connect button on each stored profile starts it (compiled, linted and launched in CI, but its consent flow has no automated test). No DNS, no full-tunnel routes.**
 Phases 00 to 02 are also still unverified.
 
 ## Completed phases
@@ -47,7 +47,7 @@ No access to Android build dependencies, an emulator, or a device from the autho
 - WireGuard screen: configuration text is not hidden while typing or pasted, and screenshots are not blocked; issue messages are English only. No log view or statistics view yet (nothing to show without a backend).
 - Encrypted profile storage is written and tested with a software key; the Android Keystore key provider (`AndroidKeystoreKeys`) has never run. The WireGuard screen (import, list, delete) is wired to it but has never run; no instrumented UI test covers it.
 - WireGuard cannot connect in the app: `AppContainer` still passes fail-closed placeholders (not-loaded bridge, no resolver, protector that refuses), so profiles never connect and diagnostics report the handshake test as NOT_RUN. The library is tested against another wireguard-go instance and against the Linux kernel implementation (loopback, one ICMP echo; no sustained traffic, roaming, rekey or IPv6 tests). The `INTERNET` permission was added to the app manifest because engine sockets need it.
-- Phase 03 is missing: a Connect action in the UI, DNS, log view wiring, a run against a real remote server and a physical device. Full-tunnel routes are refused until the Phase 08 kill switch exists.
+- Phase 03 is missing: an automated test of the Connect consent flow, DNS, log view wiring, a run against a real remote server and a physical device. Full-tunnel routes are refused until the Phase 08 kill switch exists.
 - The WireGuard screen has a log section (refresh and clear buttons, newest 30 entries, no export, no live updates). It has never run.
 - `EngineLog` is in memory only, capped at 500 entries and 300 characters each, and redacts by pattern: a secret in an unusual format could pass through, so callers must not log secret-bearing text.
 - Key pairs are not checked to match (needs X25519, which the backend will provide), and key generation is absent.
