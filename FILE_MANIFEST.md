@@ -194,3 +194,11 @@
 | `settings.gradle.kts` | 00, 01, 02, 03 | Module list, repositories | In progress | Parses; not resolved | - |
 
 Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no files.
+| `native/engines/internal/xray/guard.go` | 04 | Config guard: one tun inbound, no listeners, files, direct outbounds; redaction | Complete | guard_test.go (host) | - |
+| `native/engines/internal/xray/pair.go` | 04 | Datagram socketpair with bounded queues and counted drops | Complete | pair_test.go (host, race) | - |
+| `native/engines/internal/xray/engine.go` | 04 | Starts and stops Xray; protects or poisons every socket | Complete | engine_test.go (host) and XrayJniTest (emulator) | - |
+| `native/engines/lib/xray.go` | 04 | np_xr_* C exports | Complete | XrayJniTest | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/NativeXray.kt` | 04 | NativeXrayBridge and XrayCallbacks | Complete | XrayJniTest | - |
+| `engines/native-bridge/src/main/kotlin/org/netplatform/engines/xray/JniXrayBridge.kt` | 04 | JNI bridge for Xray | Complete | XrayJniTest | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/XrayJniTest.kt` | 04 | Emulator test of the Xray premise | Complete | 4 tests pass on API 36 | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/TestPackets.kt` | 04 | Test helper for IPv4/UDP packets | Complete | Used by XrayJniTest | - |
