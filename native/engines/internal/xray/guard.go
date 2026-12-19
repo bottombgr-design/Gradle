@@ -35,6 +35,8 @@ var allowedSections = map[string]bool{
 var forbiddenKeys = map[string]bool{
 	"certificateFile": true, "keyFile": true, "certificate_file": true, "key_file": true,
 	"fileName": true, "path_to_file": true,
+	// Certificate checks are never switched off, whatever the value says.
+	"allowInsecure": true, "allowInsecureCiphers": true,
 }
 
 // Value prefixes that load asset files (geoip.dat, geosite.dat, external lists).
