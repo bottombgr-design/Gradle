@@ -51,7 +51,8 @@ class XrayJniTest {
                 val p = DatagramPacket(buf, buf.size)
                 try { echo.receive(p) } catch (_: Exception) { return@Thread }
                 echoed.incrementAndGet()
-                echo.send(DatagramPacket(p.data, p.length, p.socketAddress))
+                // The test may close the socket while a late datagram is being answered.
+                try { echo.send(DatagramPacket(p.data, p.length, p.socketAddress)) } catch (_: Exception) { return@Thread }
             }
         }.apply { isDaemon = true }.start()
     }
