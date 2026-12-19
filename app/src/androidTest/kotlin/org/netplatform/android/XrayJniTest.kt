@@ -17,6 +17,9 @@ import org.junit.runner.RunWith
 import org.netplatform.engines.xray.JniXrayBridge
 import org.netplatform.engines.xray.NativeXrayBridge
 import org.netplatform.engines.xray.XrayCallbacks
+import org.netplatform.engines.xray.XrayConfigBuilder
+import org.netplatform.engines.xray.XrayLinkParser
+import org.netplatform.engines.xray.XrayParseOutcome
 import org.netplatform.engines.xray.XrayStartResult
 
 /**
@@ -133,6 +136,24 @@ class XrayJniTest {
         assertEquals(NativeXrayBridge.ERR_CONFIG, result.code)
         assertFalse("the message quotes a value: ${result.message}", result.message.contains(secret))
         assertTrue(result.message.isNotBlank())
+    }
+
+    @Test
+    fun configurationsBuiltFromProfilesAreAcceptedByRealXray() {
+        val id = "11111111-2222-3333-4444-555555555555"
+        val key = "A".repeat(43)
+        val links = listOf(
+            "vless://$id@203.0.113.9:443?security=reality&sni=front.example.net&pbk=$key&sid=ab12&flow=xtls-rprx-vision",
+            "vless://$id@203.0.113.9:443?security=tls&sni=example.org&alpn=h2",
+            "vless://$id@203.0.113.9:443?type=ws&security=tls&sni=example.org&path=%2Fws&host=cdn.example.net",
+            "vless://$id@[2001:db8::9]:443?security=tls&sni=example.org&fp=firefox",
+        )
+        for (link in links) {
+            val profile = (XrayLinkParser.parse("p", "n", link) as XrayParseOutcome.Success).profile
+            val result = bridge.start(XrayConfigBuilder.build(profile, 1400), 1400, callbacks)
+            assertTrue("real Xray refused a built configuration for ${profile.security}/${profile.network}: $result", result is XrayStartResult.Started)
+            bridge.stop((result as XrayStartResult.Started).handle)
+        }
     }
 
     @Test

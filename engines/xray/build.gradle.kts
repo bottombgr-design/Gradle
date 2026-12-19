@@ -18,5 +18,6 @@ kotlin {
 dependencies {
     api(project(":core:engine-api"))
     api(project(":core:common"))
+    api(project(":core:security"))
     testImplementation(libs.junit4)
 }

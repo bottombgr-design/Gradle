@@ -46,6 +46,7 @@ func TestSanitizeRefusals(t *testing.T) {
 		"direct redirect out": `{"inbounds":[{"protocol":"tun"}],"outbounds":[{"protocol":"freedom","settings":{"redirect":"203.0.113.1:80"}}]}`,
 		"loopback outbound":   `{"inbounds":[{"protocol":"tun"}],"outbounds":[{"protocol":"loopback"}]}`,
 		"certificate file":    `{"inbounds":[{"protocol":"tun"}],"outbounds":[{"protocol":"blackhole","streamSettings":{"tlsSettings":{"certificates":[{"certificateFile":"/x"}]}}}]}`,
+		"allow insecure":      `{"inbounds":[{"protocol":"tun"}],"outbounds":[{"protocol":"vless","streamSettings":{"security":"tls","tlsSettings":{"allowInsecure":false}}}]}`,
 		"geoip asset":         `{"inbounds":[{"protocol":"tun"}],"outbounds":[{"protocol":"blackhole"}],"routing":{"rules":[{"ip":["geoip:private"],"outboundTag":"b"}]}}`,
 		"ext asset":           `{"inbounds":[{"protocol":"tun"}],"outbounds":[{"protocol":"blackhole"}],"routing":{"rules":[{"domain":["ext:a.dat:b"],"outboundTag":"b"}]}}`,
 		"not json":            `inbounds`,
