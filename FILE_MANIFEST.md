@@ -202,3 +202,7 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `engines/native-bridge/src/main/kotlin/org/netplatform/engines/xray/JniXrayBridge.kt` | 04 | JNI bridge for Xray | Complete | XrayJniTest | - |
 | `app/src/androidTest/kotlin/org/netplatform/android/XrayJniTest.kt` | 04 | Emulator test of the Xray premise | Complete | 4 tests pass on API 36 | - |
 | `app/src/androidTest/kotlin/org/netplatform/android/TestPackets.kt` | 04 | Test helper for IPv4/UDP packets | Complete | Used by XrayJniTest | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayModel.kt` | 04 | XrayProfile and issue types; user id held in Secret | Complete | XrayLinkParserTest | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayLinkParser.kt` | 04 | Strict vless:// parser | Complete | XrayLinkParserTest (10) | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayConfigBuilder.kt` | 04 | JSON from the model only | Complete | XrayConfigBuilderTest (6) and XrayJniTest against real Xray | - |
+| `engines/xray/src/test/kotlin/org/netplatform/engines/xray/MiniJson.kt` | 04 | Test-only strict JSON reader | Complete | Used by builder tests | - |
