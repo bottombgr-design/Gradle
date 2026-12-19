@@ -119,9 +119,9 @@
 | `design-system/theme/src/main/kotlin/org/netplatform/designsystem/theme/Theme.kt` | 00, 01 | App theme | In progress | Syntax, contrast 2026-12-11; not built | ThemeSelectionTest (not run) |
 | `design-system/theme/src/main/kotlin/org/netplatform/designsystem/theme/Type.kt` | 01 | Type | In progress | Syntax only 2026-12-11; not built | - |
 | `docs/architecture/wireguard-backend.md` | 03 | Design of option C and the unbuilt native work | In progress | Written; native side not built | - |
-| `engines/wireguard-native/build.gradle.kts` | 03 | Android module for the JNI bridge and libraries | Complete | Built in CI | - |
-| `engines/wireguard-native/consumer-rules.pro` | 03 | Keep rules for JNI | Complete | Not exercised (no minified build yet) | - |
-| `engines/wireguard-native/src/main/kotlin/org/netplatform/engines/wireguard/JniWireGuardBridge.kt` | 03 | JNI bridge | Complete | WireGuardJniTest, CI | - |
+| `engines/native-bridge/build.gradle.kts` | 03 | Android module for the JNI bridge and libraries | Complete | Built in CI | - |
+| `engines/native-bridge/consumer-rules.pro` | 03 | Keep rules for JNI | Complete | Not exercised (no minified build yet) | - |
+| `engines/native-bridge/src/main/kotlin/org/netplatform/engines/wireguard/JniWireGuardBridge.kt` | 03 | JNI bridge | Complete | WireGuardJniTest, CI | - |
 | `engines/wireguard/build.gradle.kts` | 03 | Module build | In progress | Not built | - |
 | `engines/wireguard/src/main/kotlin/org/netplatform/engines/wireguard/NativeWireGuard.kt` | 03 | NativeWireGuardBridge interface, packet port | Complete | Compiled with -Werror and passed (Kotlin 2.0.21, local) 2026-12-15; not built with the pinned toolchain | - |
 | `engines/wireguard/src/main/kotlin/org/netplatform/engines/wireguard/NotLoadedWireGuardBridge.kt` | 03 | NotLoadedWireGuardBridge | Complete | Compiled with -Werror and passed (Kotlin 2.0.21, local) 2026-12-15; not built with the pinned toolchain | - |
@@ -194,3 +194,11 @@
 | `settings.gradle.kts` | 00, 01, 02, 03 | Module list, repositories | In progress | Parses; not resolved | - |
 
 Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no files.
+| `native/engines/internal/xray/guard.go` | 04 | Config guard: one tun inbound, no listeners, files, direct outbounds; redaction | Complete | guard_test.go (host) | - |
+| `native/engines/internal/xray/pair.go` | 04 | Datagram socketpair with bounded queues and counted drops | Complete | pair_test.go (host, race) | - |
+| `native/engines/internal/xray/engine.go` | 04 | Starts and stops Xray; protects or poisons every socket | Complete | engine_test.go (host) and XrayJniTest (emulator) | - |
+| `native/engines/lib/xray.go` | 04 | np_xr_* C exports | Complete | XrayJniTest | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/NativeXray.kt` | 04 | NativeXrayBridge and XrayCallbacks | Complete | XrayJniTest | - |
+| `engines/native-bridge/src/main/kotlin/org/netplatform/engines/xray/JniXrayBridge.kt` | 04 | JNI bridge for Xray | Complete | XrayJniTest | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/XrayJniTest.kt` | 04 | Emulator test of the Xray premise | Complete | 4 tests pass on API 36 | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/TestPackets.kt` | 04 | Test helper for IPv4/UDP packets | Complete | Used by XrayJniTest | - |

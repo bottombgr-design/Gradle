@@ -38,6 +38,15 @@ jobs:
         run: |
           go list -deps ./internal/... | grep '\.' | sed -e 's#/[^/]*$##' | sort -u
           go list -deps -f '{{if .Module}}{{.Module.Path}} {{.Module.Version}}{{end}}' ./internal/... | sort -u
+      - name: Licenses of the linked modules (from the module sources)
+        working-directory: native/engines
+        run: |
+          go list -deps -f '{{if .Module}}{{if not .Module.Main}}{{.Module.Path}} {{.Module.Version}} {{.Module.Dir}}{{end}}{{end}}' ./internal/... | sort -u | while read path version dir; do
+            file=$(ls "$dir" 2>/dev/null | grep -i -E '^(license|licence|copying)' | head -1)
+            first=$( [ -n "$file" ] && grep -v '^\s*$' "$dir/$file" | head -1 | tr -s ' ' | cut -c1-70 )
+            kind=$( [ -n "$file" ] && grep -o -i -E 'Mozilla Public License|MIT License|Apache License|BSD 3-Clause|Redistribution and use in source and binary forms|Permission is hereby granted, free of charge|GNU (Lesser )?General Public' "$dir/$file" | head -1 )
+            echo "LICENSE-INFO | $path $version | ${file:-NO-LICENSE-FILE} | $first | ${kind:-unrecognised}"
+          done
       - name: Test (race detector)
         working-directory: native/engines
         run: go test -race -count=1 -v ./internal/...

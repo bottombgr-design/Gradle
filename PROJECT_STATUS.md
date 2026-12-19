@@ -3,18 +3,17 @@ Updated: 2026-12-15
 
 ## Current phase
 Phase 03, engine API and WireGuard: **In progress. Native library built and tested in CI. Connected to the one VpnService through an engine pump; verified on an API 36 emulator against an in-process WireGuard server (traffic both ways, statistics, disconnect, reconnect, engine failure). A Connect button on each stored profile starts it (compiled, linted and launched in CI, but its consent flow has no automated test). No DNS, no full-tunnel routes.**
-Phases 00 to 02 are also still unverified.
+Phase 04, Xray: **In progress (started 2026-12-19).** Xray-core v1.260327.0 is built into the shared `libnpengines.so` and started behind a socketpair that stands in for a TUN device. Measured on an API 36 emulator (`XrayJniTest`, 4 tests): packets written to the app's end are answered by Xray and come back; a socket that cannot be protected is made unusable and nothing reaches the server; unsafe configurations are refused without quoting values; one engine runs at a time and restarts work. **Not done:** the Xray profile model and parser, a typed configuration builder, the Kotlin `Engine` implementation, hooking it to the VpnService, any test against a real proxy server, size reduction (34.9 MB for one ABI). **Blocked before release:** a GPL-licensed dependency (D-025).
+Phases 00 to 02 ran in CI (build, lint, unit and emulator tests) but have not been checked on a physical device.
 
 ## Completed phases
 None.
 
 ## Active task
-D-016 is decided (option C: wireguard-go in process, custom tun device, one VpnService). The Kotlin adapter and the native library exist; GitHub CI has the Go and NDK access this environment lacks.
-Also still needed: the first real Android build of Phases 00 to 03.
+Phase 04: the Xray engine mechanics are proven on an emulator. Next is the typed Xray profile model and configuration builder (never pass imported JSON through), then the Kotlin `Engine` implementation and the hook-up through `EngineTunnelPlan`.
 
 ## Next file to create
-Connect `WireGuardNativeBackend` to the VPN service (see `docs/architecture/wireguard-backend.md`, "Not done"). The native library (Go, JNI, NDK build, pinned wireguard-go) now exists and has CI tests.
-Then: replace the three fail-closed placeholders in `AppContainer` (not-loaded bridge, resolver, socket protector) together with the real JNI bridge and the VpnService hook-up; instrumented tests; a controlled test server.
+`engines/xray` profile model and parser (VLESS first), `XrayConfigBuilder`, `XrayEngine`.
 
 ## Build status
 The project lives at the repository root (it was first uploaded under `phase-03/`, which kept CI from running). CI on GitHub (2026-12-15) built the debug APK and test APK, ran the JVM unit tests and lint, and ran the instrumented tests on an API 36 emulator: all passed after the foreground-service-type fix. `VpnServiceTest` first ran for real after two test and service fixes (below): the earlier green run had skipped its main test.
@@ -41,7 +40,8 @@ and it has no Android SDK or emulator.
 | VPN consent, tunnel start/stop, revocation, notification, network change | Not run |
 
 ## Blockers
-No access to Android build dependencies, an emulator, or a device from the authoring environment.
+- D-025: `sagernet/sing` (GPL) is linked through Xray-core. The owner must decide before any release (LICENSES_AND_NOTICES.md).
+- No physical device and no remote WireGuard or Xray server in the authoring environment; emulator tests use in-process servers.
 
 ## Known limitations
 - WireGuard screen: configuration text is not hidden while typing or pasted, and screenshots are not blocked; issue messages are English only. No log view or statistics view yet (nothing to show without a backend).
