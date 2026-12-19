@@ -155,7 +155,8 @@ func np_xr_stats(h C.int) (s *C.char) {
 			"from_engine_packets=" + u(c.FromEnginePackets) + "\n" +
 			"from_engine_bytes=" + u(c.FromEngineBytes) + "\n" +
 			"to_engine_dropped=" + u(c.ToEngineDropped) + "\n" +
-			"from_engine_dropped=" + u(c.FromEngineDropped) + "\n")
+			"from_engine_dropped=" + u(c.FromEngineDropped) + "\n" +
+			"sockets_refused=" + u(c.SocketsRefused) + "\n")
 }
 
 func u(v uint64) string {

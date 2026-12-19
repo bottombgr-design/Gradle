@@ -24,6 +24,8 @@ type Counters struct {
 	ToEnginePackets, ToEngineBytes     uint64
 	FromEnginePackets, FromEngineBytes uint64
 	ToEngineDropped, FromEngineDropped uint64
+	// SocketsRefused counts engine sockets made unusable because they could not be protected.
+	SocketsRefused uint64
 }
 
 // packetPair is a datagram socketpair. Xray's TUN inbound gets one end as its "TUN device" and

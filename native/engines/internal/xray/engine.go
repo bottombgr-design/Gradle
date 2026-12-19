@@ -59,29 +59,60 @@ var (
 	protector atomic.Pointer[func(fd int) bool]
 )
 
-// installHooks makes every socket Xray opens go through the protector before it connects. The
-// hooks cannot be removed, so they are installed once and consult the current protector. With
-// none installed they refuse, so a socket can never be used unprotected.
+// socketsRefused counts sockets that were made unusable because they could not be protected.
+var socketsRefused atomic.Uint64
+
+var (
+	nullOnce sync.Once
+	nullFile *os.File
+)
+
+// poison makes the socket behind c unusable. Xray applies its socket controllers but only logs
+// an error they return and then uses the socket anyway, so returning an error is not a refusal.
+// Replacing the descriptor with /dev/null is: the real socket is closed before it ever connected
+// or sent, and Xray's next connect or bind on it fails with "not a socket". The descriptor number
+// stays valid, so Xray and the Go runtime still close it exactly once.
+func poison(c syscall.RawConn) {
+	nullOnce.Do(func() { nullFile, _ = os.OpenFile(os.DevNull, os.O_RDWR, 0) })
+	if nullFile == nil {
+		return
+	}
+	_ = c.Control(func(fd uintptr) {
+		_ = syscall.Dup3(int(nullFile.Fd()), int(fd), syscall.O_CLOEXEC)
+	})
+}
+
+// controlSocket runs before every socket Xray opens connects or binds. With no protector, or if
+// protection fails, the socket is poisoned so that it can never carry a packet.
+func controlSocket(network, address string, c syscall.RawConn) error {
+	p := protector.Load()
+	if p == nil {
+		socketsRefused.Add(1)
+		poison(c)
+		return errNoProtector
+	}
+	ok := false
+	if err := c.Control(func(fd uintptr) { ok = (*p)(int(fd)) }); err != nil {
+		socketsRefused.Add(1)
+		poison(c)
+		return err
+	}
+	if !ok {
+		socketsRefused.Add(1)
+		poison(c)
+		return errProtectFailed
+	}
+	return nil
+}
+
+// installHooks routes every socket Xray opens through controlSocket. The hooks cannot be
+// removed, so they are installed once and consult the current protector.
 func installHooks() error {
 	hookOnce.Do(func() {
-		ctl := func(network, address string, c syscall.RawConn) error {
-			p := protector.Load()
-			if p == nil {
-				return errNoProtector
-			}
-			ok := false
-			if err := c.Control(func(fd uintptr) { ok = (*p)(int(fd)) }); err != nil {
-				return err
-			}
-			if !ok {
-				return errProtectFailed
-			}
-			return nil
-		}
-		if hookErr = internet.RegisterDialerController(ctl); hookErr != nil {
+		if hookErr = internet.RegisterDialerController(controlSocket); hookErr != nil {
 			return
 		}
-		hookErr = internet.RegisterListenerController(ctl)
+		hookErr = internet.RegisterListenerController(controlSocket)
 	})
 	return hookErr
 }
@@ -176,4 +207,8 @@ func (e *Engine) Send(pkt []byte) bool { return e.pair.send(pkt) }
 func (e *Engine) Receive(buf []byte, timeout time.Duration) int { return e.pair.receive(buf, timeout) }
 
 // Counters reports packets and bytes in each direction and the drops.
-func (e *Engine) Counters() Counters { return e.pair.counters() }
+func (e *Engine) Counters() Counters {
+	c := e.pair.counters()
+	c.SocketsRefused = socketsRefused.Load()
+	return c
+}

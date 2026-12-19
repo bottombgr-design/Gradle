@@ -116,7 +116,9 @@ class XrayJniTest {
         assertEquals("no reply may come back when protect() refuses", null, reply)
         assertEquals("nothing may reach the server", 0, echoed.get())
         assertTrue("protect() must have been consulted", protectCalls.get() > 0)
-        assertNotNull("the engine itself must still be running", bridge.statistics(handle))
+        val stats = bridge.statistics(handle)
+        assertNotNull("the engine itself must still be running", stats)
+        assertFalse("the refused sockets must be counted: $stats", stats!!.contains("sockets_refused=0\n"))
     }
 
     @Test
