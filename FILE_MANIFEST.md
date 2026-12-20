@@ -223,3 +223,12 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayProfileStoreTest.kt` | 04 | Store tests | Complete | Run locally | - |
 | `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayProfileServiceTest.kt` | 04 | Service tests | Complete | Run locally | - |
 | `LICENSE` | 04 | GNU GPL version 3 (DECISIONS.md D-025) | Complete | Text copied from the system license directory | - |
+| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/FlowKey.kt` | 05 | Flow identifiers and the classifier | Complete | FlowClassifierTest (6) | - |
+| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/RoutePolicy.kt` | 05 | Route precedence and conflict detection | Complete | RoutePolicyTest (9) | - |
+| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/FlowTable.kt` | 05 | Bounded flow memory | Complete | FlowTableTest (2) | - |
+| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/Dispatcher.kt` | 05 | Lanes, return-path mapping, failure isolation | In progress | DispatcherTest (15); not yet run inside the VpnService | - |
+| `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/DispatchTestSupport.kt` | 05 | Fake engines and packet builders | Complete | Used by the dispatcher tests | - |
+| `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/FlowClassifierTest.kt` | 05 | Classifier tests | Complete | Run locally | - |
+| `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/RoutePolicyTest.kt` | 05 | Policy tests | Complete | Run locally | - |
+| `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/FlowTableTest.kt` | 05 | Table tests | Complete | Run locally | - |
+| `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/DispatcherTest.kt` | 05 | Dispatcher tests | Complete | Run locally, repeated 3 times for thread timing | - |

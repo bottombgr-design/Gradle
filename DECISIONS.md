@@ -153,3 +153,14 @@ Status: Decided and measured on an API 36 emulator (XrayJniTest, 4 tests). Xray'
 ## D-025: The project is licensed GPL-3.0-only (decided by the owner 2026-12-20)
 Status: Decided. Xray-core links `sagernet/sing` (a GPL-family module), so the owner chose to license the whole project under GNU GPL version 3 so that it can be distributed. `LICENSE` holds the GPL-3.0 text. "Only" is deliberate: it is compatible with a module offered under "3 or later" and with one offered under "3 only".
 Still to do before any release: read the exact terms in the `sing` and `sing-shadowsocks` LICENSE files (including any additional terms, such as a restriction on using the authors' names) and record them; bundle the full license texts and a pointer to the corresponding source in the app; add a license screen. The owner also accepted `juju/ratelimit` (LGPL family) on the condition that its text is bundled and the library stays replaceable; Go links statically, so we will publish the source and build script that let a user relink it.
+
+## D-026: One dispatcher, one lane per engine, no fallback
+Status: Decided (design); core written and unit tested 2026-12-20, not yet run inside the VpnService.
+- The dispatcher (`core/engine-api/.../dispatch`) is the only thing between the one tunnel and the engines. Each engine is a lane with its own bounded port and its own downlink thread; all lanes write to the one tunnel.
+- Precedence: an app rule, then the longest destination prefix. No rule means the packet is dropped and counted. There is no default engine and never a direct path. A flow keeps the engine it first got.
+- Conflicts are refused when the policy is built: two engines for the same prefix or the same app, unknown engines, bad prefixes. A wider range for one engine around a narrower range for another is allowed and reported.
+- Return path: an engine's answer is written to the tunnel only if its flow was given to that engine (5-tuple match on the reversed key). An engine cannot inject traffic into another engine's flows.
+- Failure isolation: a failed engine fails only its lane. Its flows are refused (not moved to another engine, not sent direct). The owner of the dispatcher gets one callback and decides about the tunnel.
+- Bounds: engine ports are bounded; the flow table holds at most 4096 flows (least recently used goes first) and forgets a flow after 120 s idle.
+- Known limits, chosen on purpose: IPv4 fragments are dropped (later fragments carry no ports); IPv6 packets with extension headers are classified by addresses only (ports 0); ICMP errors from routers on the path are dropped because their source is not the flow's destination; a long-idle flow's late answer is dropped. Each is counted.
+- Per-app routing needs the app that owns a flow. The dispatcher takes a `FlowOwnerResolver`; the Android one (`getConnectionOwnerUid`, API 29+) is not written yet. Where it returns nothing, only destination rules apply.
