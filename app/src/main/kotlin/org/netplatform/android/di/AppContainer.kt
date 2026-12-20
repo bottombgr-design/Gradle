@@ -11,6 +11,13 @@ import org.netplatform.core.engineapi.EngineLog
 import org.netplatform.android.engine.LateBoundTunnelServices
 import org.netplatform.android.engine.WireGuardPlanResult
 import org.netplatform.android.engine.WireGuardTunnelPlan
+import org.netplatform.android.engine.XrayPlanResult
+import org.netplatform.android.engine.XrayTunnelPlan
+import org.netplatform.core.common.IpPrefix
+import org.netplatform.engines.xray.JniXrayBridge
+import org.netplatform.engines.xray.XrayEngine
+import org.netplatform.engines.xray.XrayNativeBackend
+import org.netplatform.engines.xray.XrayProfile
 import org.netplatform.engines.wireguard.JniWireGuardBridge
 import org.netplatform.engines.wireguard.WireGuardEngine
 import org.netplatform.engines.wireguard.StoredProfile
@@ -42,6 +49,21 @@ class AppContainer(context: Context) {
     private val wireGuardBackend: WireGuardNativeBackend by lazy {
         WireGuardNativeBackend(JniWireGuardBridge, resolver = tunnelServices, protector = tunnelServices, log = wireGuardLog)
     }
+
+    val xrayLog: EngineLog = EngineLog()
+
+    private val xrayBackend: XrayNativeBackend by lazy {
+        XrayNativeBackend(JniXrayBridge, resolver = tunnelServices, protector = tunnelServices, log = xrayLog)
+    }
+
+    /**
+     * A plan for the VPN service to run one Xray profile for the given destinations, or the
+     * reason it cannot. Xray's tunnel has no routes of its own, so the caller names them.
+     */
+    fun xrayPlan(profile: XrayProfile, routes: List<IpPrefix>): XrayPlanResult =
+        XrayTunnelPlan.create(profile, routes, xrayBackend, tunnelServices) {
+            XrayEngine(xrayBackend, XrayTunnelPlan.DEFAULT_MTU)
+        }
 
     /**
      * A plan for the VPN service to run one stored WireGuard profile, or the reason it cannot.

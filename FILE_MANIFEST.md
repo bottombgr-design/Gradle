@@ -206,3 +206,13 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayLinkParser.kt` | 04 | Strict vless:// parser | Complete | XrayLinkParserTest (10) | - |
 | `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayConfigBuilder.kt` | 04 | JSON from the model only | Complete | XrayConfigBuilderTest (6) and XrayJniTest against real Xray | - |
 | `engines/xray/src/test/kotlin/org/netplatform/engines/xray/MiniJson.kt` | 04 | Test-only strict JSON reader | Complete | Used by builder tests | - |
+| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/TunnelServices.kt` | 04 | DescriptorProtector and EndpointResolver, shared by both engines | Complete | Compiled with -Werror; used by WireGuard and Xray tests | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayValidator.kt` | 04 | Checks a stored profile again before use | Complete | XrayValidatorTest | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayBackend.kt` | 04 | Backend interface and XrayNativeBackend | Complete | XrayNativeBackendTest (9) | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayEngine.kt` | 04 | ProtocolEngine for Xray and its factory | Complete | XrayEngineTest (9) | - |
+| `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayTestSupport.kt` | 04 | Fake bridge and sample profile | Complete | Used by the Xray tests | - |
+| `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayValidatorTest.kt` | 04 | Validator tests | Complete | Run locally | - |
+| `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayNativeBackendTest.kt` | 04 | Backend tests with a fake bridge | Complete | Run locally | - |
+| `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayEngineTest.kt` | 04 | Engine lifecycle tests | Complete | Run locally | - |
+| `app/src/main/kotlin/org/netplatform/android/engine/XrayTunnelPlan.kt` | 04 | Runs an Xray profile inside the VpnService tunnel | In progress | Compiled in CI only; XrayTunnelTest | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/XrayTunnelTest.kt` | 04 | Emulator test of Xray under the real VpnService | In progress | Not yet run in CI | - |

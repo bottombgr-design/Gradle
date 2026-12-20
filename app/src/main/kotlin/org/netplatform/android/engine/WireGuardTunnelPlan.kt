@@ -4,13 +4,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.netplatform.core.common.EngineTunResult
 import org.netplatform.core.common.TunConfig
+import org.netplatform.core.engineapi.DescriptorProtector
+import org.netplatform.core.engineapi.EndpointResolver
 import org.netplatform.core.engineapi.EngineResult
 import org.netplatform.core.engineapi.ProtocolEngine
 import org.netplatform.core.vpnservice.EngineStartResult
 import org.netplatform.core.vpnservice.EngineTunnelPlan
 import org.netplatform.core.vpnservice.TunnelServices
-import org.netplatform.engines.wireguard.DescriptorProtector
-import org.netplatform.engines.wireguard.EndpointResolver
 import org.netplatform.engines.wireguard.WireGuardNativeBackend
 import org.netplatform.engines.wireguard.WireGuardProfile
 

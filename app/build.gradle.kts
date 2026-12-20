@@ -45,6 +45,7 @@ dependencies {
     implementation(project(":design-system:components"))
     implementation(project(":data:encrypted-config"))
     implementation(project(":engines:wireguard"))
+    implementation(project(":engines:xray"))
     implementation(project(":engines:native-bridge"))
     implementation(project(":features:dashboard"))
     implementation(project(":features:vpn-engines"))

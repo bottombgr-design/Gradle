@@ -43,16 +43,6 @@ interface NativeWireGuardBridge {
     fun readFromTunnel(handle: Int, buffer: ByteArray, timeoutMillis: Long): Int
 }
 
-/** Exempts a socket from the VPN by descriptor (`VpnService.protect(int)`). */
-fun interface DescriptorProtector {
-    fun protect(fd: Int): Boolean
-}
-
-/** Turns a host name into IP literals, outside the tunnel. Null means resolution failed. */
-fun interface EndpointResolver {
-    suspend fun resolve(host: String): List<String>?
-}
-
 /** Adapts a bridge handle to the dispatcher's packet port. */
 internal class BridgePacketPort(private val bridge: NativeWireGuardBridge, private val handle: Int) : IpPacketPort {
     override fun send(packet: ByteArray, length: Int) = bridge.writeToTunnel(handle, packet, length)
