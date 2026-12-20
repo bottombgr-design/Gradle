@@ -150,5 +150,6 @@ Status: Decided and measured on an API 36 emulator (XrayJniTest, 4 tests). Xray'
 - Only the needed Xray packages are linked, not `main/distro/all`, which would add a gRPC control API, a metrics listener and local proxy inbounds.
 - Size: `libnpengines.so` is 34.9 MB for x86_64 (WireGuard alone was a fraction of that). Per-ABI size is to be measured and reduced before release.
 
-## D-025: OPEN. The GPL-licensed `sagernet/sing` is linked through Xray-core
-Status: Open, needs the owner. See LICENSES_AND_NOTICES.md, open item 1. Nothing is distributed, so nothing is breached today; this must be settled before any release.
+## D-025: The project is licensed GPL-3.0-only (decided by the owner 2026-12-20)
+Status: Decided. Xray-core links `sagernet/sing` (a GPL-family module), so the owner chose to license the whole project under GNU GPL version 3 so that it can be distributed. `LICENSE` holds the GPL-3.0 text. "Only" is deliberate: it is compatible with a module offered under "3 or later" and with one offered under "3 only".
+Still to do before any release: read the exact terms in the `sing` and `sing-shadowsocks` LICENSE files (including any additional terms, such as a restriction on using the authors' names) and record them; bundle the full license texts and a pointer to the corresponding source in the app; add a license screen. The owner also accepted `juju/ratelimit` (LGPL family) on the condition that its text is bundled and the library stays replaceable; Go links statically, so we will publish the source and build script that let a user relink it.

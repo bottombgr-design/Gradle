@@ -216,3 +216,10 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayEngineTest.kt` | 04 | Engine lifecycle tests | Complete | Run locally | - |
 | `app/src/main/kotlin/org/netplatform/android/engine/XrayTunnelPlan.kt` | 04 | Runs an Xray profile inside the VpnService tunnel | In progress | Compiled in CI only; XrayTunnelTest | - |
 | `app/src/androidTest/kotlin/org/netplatform/android/XrayTunnelTest.kt` | 04 | Emulator test of Xray under the real VpnService | In progress | Not yet run in CI | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayLinkExporter.kt` | 04 | Writes a profile back to a vless:// link, with or without the user id | Complete | XrayLinkExporterTest (3) | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayProfileStore.kt` | 04 | Encrypted profile storage | Complete | XrayProfileStoreTest (8) | - |
+| `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayProfileService.kt` | 04 | Import, list, load, delete and route parsing for the UI | Complete | XrayProfileServiceTest (7) | - |
+| `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayLinkExporterTest.kt` | 04 | Round-trip tests | Complete | Run locally | - |
+| `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayProfileStoreTest.kt` | 04 | Store tests | Complete | Run locally | - |
+| `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayProfileServiceTest.kt` | 04 | Service tests | Complete | Run locally | - |
+| `LICENSE` | 04 | GNU GPL version 3 (DECISIONS.md D-025) | Complete | Text copied from the system license directory | - |

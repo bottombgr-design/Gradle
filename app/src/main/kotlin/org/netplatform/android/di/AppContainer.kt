@@ -18,6 +18,8 @@ import org.netplatform.engines.xray.JniXrayBridge
 import org.netplatform.engines.xray.XrayEngine
 import org.netplatform.engines.xray.XrayNativeBackend
 import org.netplatform.engines.xray.XrayProfile
+import org.netplatform.engines.xray.XrayProfileService
+import org.netplatform.engines.xray.XrayProfileStore
 import org.netplatform.engines.wireguard.JniWireGuardBridge
 import org.netplatform.engines.wireguard.WireGuardEngine
 import org.netplatform.engines.wireguard.StoredProfile
@@ -64,6 +66,23 @@ class AppContainer(context: Context) {
         XrayTunnelPlan.create(profile, routes, xrayBackend, tunnelServices) {
             XrayEngine(xrayBackend, XrayTunnelPlan.DEFAULT_MTU)
         }
+
+    /** Encrypted with the same Keystore key as the WireGuard profiles. Not backed up (see D-006). */
+    val xrayProfiles: XrayProfileStore by lazy {
+        XrayProfileStore(
+            File(appContext.filesDir, "profiles/xray"),
+            AesGcmCipher(AndroidKeystoreKeys.getOrCreate("np_profiles_v1")),
+        )
+    }
+
+    val xrayProfileService: XrayProfileService by lazy { XrayProfileService(xrayProfiles) }
+
+    /** A plan for one stored Xray profile and the destinations to send through it. */
+    fun xrayPlan(profileId: String, routes: List<IpPrefix>): XrayPlanResult {
+        val profile = xrayProfileService.load(profileId)
+            ?: return XrayPlanResult.Rejected("The profile was not found or could not be read")
+        return xrayPlan(profile, routes)
+    }
 
     /**
      * A plan for the VPN service to run one stored WireGuard profile, or the reason it cannot.
