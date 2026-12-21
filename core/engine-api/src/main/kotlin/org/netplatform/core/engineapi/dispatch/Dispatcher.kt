@@ -1,0 +1,217 @@
+package org.netplatform.core.engineapi.dispatch
+
+import java.io.IOException
+import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import org.netplatform.core.engineapi.IpPacketPort
+import org.netplatform.core.tun.PacketInfo
+import org.netplatform.core.tun.PacketParser
+import org.netplatform.core.tun.PacketSink
+import org.netplatform.core.tun.PacketWriter
+import org.netplatform.core.tun.ParseResult
+import org.netplatform.core.tun.WriteResult
+
+/** Finds the app that opened a flow. Null when it cannot be found (then only destination rules apply). */
+fun interface FlowOwnerResolver {
+    fun ownerUid(key: FlowKey): Int?
+}
+
+data class LaneCounters(
+    val uplinkPackets: Long,
+    /** The engine refused the packet (its queue was full or it was closed). */
+    val uplinkRefusedByEngine: Long,
+    /** The engine had failed, so the packet was refused. It was not sent anywhere else. */
+    val uplinkRefusedEngineFailed: Long,
+    val downlinkPackets: Long,
+    /** Not a valid packet, or did not fit the buffer. */
+    val downlinkInvalid: Long,
+    /** An answer that does not belong to any flow given to this engine. */
+    val downlinkUnmapped: Long,
+    val failed: Boolean,
+)
+
+data class DispatcherCounters(
+    val lanes: Map<String, LaneCounters>,
+    val noRoute: Long,
+    val fragments: Long,
+    val malformed: Long,
+    val flows: Int,
+    val flowEvictions: Long,
+)
+
+/**
+ * Runs several engines behind one tunnel. Each engine is a lane with its own port and its own
+ * downlink thread; all lanes write to the one tunnel.
+ *
+ * Rules that this class keeps:
+ *  - A flow is given to one engine when its first packet arrives and stays there.
+ *  - A packet that no rule routes, that belongs to a failed engine, or that its engine refuses is
+ *    dropped and counted. Nothing is ever sent around the engines.
+ *  - A failed engine stops only its own lane. The other lanes keep running; [onLaneFailure]
+ *    reports it once, and the owner decides what to do about the tunnel.
+ *  - An answer from an engine is written to the tunnel only if it belongs to a flow given to that
+ *    engine, so an engine cannot inject traffic into another engine's flows.
+ *  - Memory is bounded: the engines' ports are bounded and the flow table has a size limit.
+ */
+class Dispatcher(
+    lanePorts: Map<String, IpPacketPort>,
+    output: OutputStream,
+    private val policy: RoutePolicy,
+    private val owners: FlowOwnerResolver = FlowOwnerResolver { null },
+    private val onLaneFailure: (laneId: String, error: Throwable) -> Unit,
+    maxFlows: Int = DEFAULT_MAX_FLOWS,
+    idleMillis: Long = DEFAULT_IDLE_MILLIS,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val bufferSize: Int = DEFAULT_BUFFER_SIZE,
+    private val pollMillis: Long = POLL_MILLIS,
+) {
+    private class Lane(val id: String, val port: IpPacketPort) {
+        val failed = AtomicBoolean(false)
+        val uplinkPackets = AtomicLong()
+        val uplinkRefused = AtomicLong()
+        val uplinkFailedRefused = AtomicLong()
+        val downlinkPackets = AtomicLong()
+        val downlinkInvalid = AtomicLong()
+        val downlinkUnmapped = AtomicLong()
+        lateinit var thread: Thread
+    }
+
+    init {
+        require(lanePorts.isNotEmpty()) { "A dispatcher needs at least one engine" }
+    }
+
+    private val lanes: Map<String, Lane> = lanePorts.mapValues { (id, port) -> Lane(id, port) }
+    private val writer = PacketWriter(output)
+    private val table = FlowTable(maxFlows, idleMillis)
+    private val tableLock = Any()
+    private val stopRequested = AtomicBoolean(false)
+    private val started = AtomicBoolean(false)
+    private val noRoute = AtomicLong()
+    private val fragments = AtomicLong()
+    private val malformed = AtomicLong()
+
+    /** Give this to the tunnel reader. It never blocks. */
+    val uplink: PacketSink = PacketSink { info, buffer, length -> dispatch(info, buffer, length) }
+
+    fun start() {
+        check(started.compareAndSet(false, true)) { "Dispatcher already started" }
+        for (lane in lanes.values) {
+            lane.thread = Thread({ downlinkLoop(lane) }, "dispatch-down-${lane.id.take(16)}").apply { isDaemon = true }
+            lane.thread.start()
+        }
+    }
+
+    /** Idempotent. Returns false if a downlink thread is still running after [timeoutMillis]. */
+    fun stop(timeoutMillis: Long = STOP_TIMEOUT_MILLIS): Boolean {
+        stopRequested.set(true)
+        if (!started.get()) return true
+        val end = System.currentTimeMillis() + timeoutMillis
+        var clean = true
+        for (lane in lanes.values) {
+            if (Thread.currentThread() === lane.thread) continue
+            try {
+                lane.thread.join((end - System.currentTimeMillis()).coerceAtLeast(1))
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+            if (lane.thread.isAlive) clean = false
+        }
+        return clean
+    }
+
+    fun laneFailed(laneId: String): Boolean = lanes[laneId]?.failed?.get() ?: false
+
+    fun counters(): DispatcherCounters {
+        val (flows, evictions) = synchronized(tableLock) { table.size to table.evictions }
+        return DispatcherCounters(
+            lanes.mapValues { (_, l) ->
+                LaneCounters(
+                    l.uplinkPackets.get(), l.uplinkRefused.get(), l.uplinkFailedRefused.get(),
+                    l.downlinkPackets.get(), l.downlinkInvalid.get(), l.downlinkUnmapped.get(), l.failed.get(),
+                )
+            },
+            noRoute.get(), fragments.get(), malformed.get(), flows, evictions,
+        )
+    }
+
+    private fun dispatch(info: PacketInfo, buffer: ByteArray, length: Int) {
+        if (stopRequested.get()) return
+        val key = when (val c = FlowClassifier.classify(info, buffer, length)) {
+            is Classification.Flow -> c.key
+            Classification.Fragment -> { fragments.incrementAndGet(); return }
+            Classification.Malformed -> { malformed.incrementAndGet(); return }
+        }
+        val now = clock()
+        val lane = synchronized(tableLock) {
+            table.lookup(key, now)?.let { lanes[it] }
+        } ?: decideNewFlow(key, now) ?: return
+        if (lane.failed.get()) {
+            lane.uplinkFailedRefused.incrementAndGet()
+            return
+        }
+        if (lane.port.send(buffer, length)) lane.uplinkPackets.incrementAndGet() else lane.uplinkRefused.incrementAndGet()
+    }
+
+    private fun decideNewFlow(key: FlowKey, now: Long): Lane? {
+        val uid = if (policy.hasAppRules) owners.ownerUid(key) else null
+        val decision = policy.decide(uid, key.destination)
+        val lane = (decision as? RouteDecision.ToEngine)?.let { lanes[it.engineId] }
+        if (lane == null) {
+            noRoute.incrementAndGet()
+            return null
+        }
+        // The flow is remembered even if the engine has failed, so it keeps being refused
+        // instead of being decided again.
+        synchronized(tableLock) { table.put(key, lane.id, now) }
+        return lane
+    }
+
+    private fun downlinkLoop(lane: Lane) {
+        val buffer = ByteArray(bufferSize)
+        try {
+            while (!stopRequested.get() && !lane.failed.get()) {
+                when (val n = lane.port.receive(buffer, pollMillis)) {
+                    0 -> Unit
+                    -1 -> { fail(lane, IOException("The engine closed")); return }
+                    in 1..bufferSize -> if (!deliver(lane, buffer, n)) return
+                    else -> lane.downlinkInvalid.incrementAndGet()
+                }
+            }
+        } catch (e: RuntimeException) {
+            fail(lane, e)
+        }
+    }
+
+    /** False when the tunnel can no longer be written; the lane is then failed. */
+    private fun deliver(lane: Lane, buffer: ByteArray, n: Int): Boolean {
+        val info = (PacketParser.parse(buffer, n) as? ParseResult.Valid)?.info
+        val key = info?.let { (FlowClassifier.classify(it, buffer, n) as? Classification.Flow)?.key }
+        if (key == null) {
+            lane.downlinkInvalid.incrementAndGet()
+            return true
+        }
+        val owner = synchronized(tableLock) { table.lookup(key.reversed(), clock()) }
+        if (owner != lane.id) {
+            lane.downlinkUnmapped.incrementAndGet()
+            return true
+        }
+        return when (val r = writer.write(buffer, n)) {
+            WriteResult.Written -> { lane.downlinkPackets.incrementAndGet(); true }
+            is WriteResult.Rejected -> { lane.downlinkInvalid.incrementAndGet(); true }
+            is WriteResult.Failed -> { fail(lane, r.error); false }
+        }
+    }
+
+    private fun fail(lane: Lane, error: Throwable) {
+        if (!stopRequested.get() && lane.failed.compareAndSet(false, true)) onLaneFailure(lane.id, error)
+    }
+
+    companion object {
+        const val DEFAULT_MAX_FLOWS = 4096
+        const val DEFAULT_IDLE_MILLIS = 120_000L
+        const val DEFAULT_BUFFER_SIZE = 32 * 1024
+        const val POLL_MILLIS = 250L
+        const val STOP_TIMEOUT_MILLIS = 2_000L
+    }
+}

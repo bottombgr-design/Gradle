@@ -11,6 +11,20 @@ import org.netplatform.core.engineapi.EngineLog
 import org.netplatform.android.engine.LateBoundTunnelServices
 import org.netplatform.android.engine.WireGuardPlanResult
 import org.netplatform.android.engine.WireGuardTunnelPlan
+import org.netplatform.android.engine.XrayPlanResult
+import org.netplatform.android.engine.XrayTunnelPlan
+import org.netplatform.core.common.IpPrefix
+import org.netplatform.core.engineapi.dispatch.AppRule
+import org.netplatform.core.vpnservice.AndroidFlowOwnerResolver
+import org.netplatform.core.vpnservice.DispatchingPlanResult
+import org.netplatform.core.vpnservice.DispatchingTunnelPlan
+import org.netplatform.core.vpnservice.LanePlan
+import org.netplatform.engines.xray.JniXrayBridge
+import org.netplatform.engines.xray.XrayEngine
+import org.netplatform.engines.xray.XrayNativeBackend
+import org.netplatform.engines.xray.XrayProfile
+import org.netplatform.engines.xray.XrayProfileService
+import org.netplatform.engines.xray.XrayProfileStore
 import org.netplatform.engines.wireguard.JniWireGuardBridge
 import org.netplatform.engines.wireguard.WireGuardEngine
 import org.netplatform.engines.wireguard.StoredProfile
@@ -43,6 +57,38 @@ class AppContainer(context: Context) {
         WireGuardNativeBackend(JniWireGuardBridge, resolver = tunnelServices, protector = tunnelServices, log = wireGuardLog)
     }
 
+    val xrayLog: EngineLog = EngineLog()
+
+    private val xrayBackend: XrayNativeBackend by lazy {
+        XrayNativeBackend(JniXrayBridge, resolver = tunnelServices, protector = tunnelServices, log = xrayLog)
+    }
+
+    /**
+     * A plan for the VPN service to run one Xray profile for the given destinations, or the
+     * reason it cannot. Xray's tunnel has no routes of its own, so the caller names them.
+     */
+    fun xrayPlan(profile: XrayProfile, routes: List<IpPrefix>): XrayPlanResult =
+        XrayTunnelPlan.create(profile, routes, xrayBackend, tunnelServices) {
+            XrayEngine(xrayBackend, XrayTunnelPlan.DEFAULT_MTU)
+        }
+
+    /** Encrypted with the same Keystore key as the WireGuard profiles. Not backed up (see D-006). */
+    val xrayProfiles: XrayProfileStore by lazy {
+        XrayProfileStore(
+            File(appContext.filesDir, "profiles/xray"),
+            AesGcmCipher(AndroidKeystoreKeys.getOrCreate("np_profiles_v1")),
+        )
+    }
+
+    val xrayProfileService: XrayProfileService by lazy { XrayProfileService(xrayProfiles) }
+
+    /** A plan for one stored Xray profile and the destinations to send through it. */
+    fun xrayPlan(profileId: String, routes: List<IpPrefix>): XrayPlanResult {
+        val profile = xrayProfileService.load(profileId)
+            ?: return XrayPlanResult.Rejected("The profile was not found or could not be read")
+        return xrayPlan(profile, routes)
+    }
+
     /**
      * A plan for the VPN service to run one stored WireGuard profile, or the reason it cannot.
      * Submit it with `EngineTunnelRegistry.submit`, then start the service.
@@ -54,6 +100,32 @@ class AppContainer(context: Context) {
             ?: return WireGuardPlanResult.Rejected("The profile could not be read")
         // One engine per session, all over the one shared backend (one tunnel at a time).
         return WireGuardTunnelPlan.create(profile, wireGuardBackend, tunnelServices) { WireGuardEngine(wireGuardBackend) }
+    }
+
+    /**
+     * A plan that runs one WireGuard profile and one Xray profile at the same time through the one
+     * tunnel. WireGuard takes its own AllowedIPs; Xray takes [xrayRoutes]. [appRules] send an app's
+     * traffic that reaches the tunnel to one engine. See D-026 for the limits.
+     */
+    fun multiEnginePlan(
+        wireGuardProfileId: String,
+        xrayProfileId: String,
+        xrayRoutes: List<IpPrefix>,
+        appRules: List<AppRule> = emptyList(),
+    ): DispatchingPlanResult {
+        val wg = when (val r = wireGuardPlan(wireGuardProfileId)) {
+            is WireGuardPlanResult.Ready -> r.plan
+            is WireGuardPlanResult.Rejected -> return DispatchingPlanResult.Rejected(r.reason)
+        }
+        val xray = when (val r = xrayPlan(xrayProfileId, xrayRoutes)) {
+            is XrayPlanResult.Ready -> r.plan
+            is XrayPlanResult.Rejected -> return DispatchingPlanResult.Rejected(r.reason)
+        }
+        return DispatchingTunnelPlan.create(
+            listOf(LanePlan(WIREGUARD_LANE, wg), LanePlan(XRAY_LANE, xray)),
+            appRules,
+            AndroidFlowOwnerResolver(appContext),
+        )
     }
 
     /** Encrypted with a Keystore key. Not backed up (see D-006). */
@@ -70,5 +142,10 @@ class AppContainer(context: Context) {
 
     val themePreferences: ThemePreferenceRepository by lazy {
         ThemePreferenceRepository(appContext.settingsDataStore)
+    }
+
+    companion object {
+        const val WIREGUARD_LANE = "wireguard"
+        const val XRAY_LANE = "xray"
     }
 }

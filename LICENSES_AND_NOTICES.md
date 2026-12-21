@@ -2,15 +2,14 @@
 The Go engines (DECISIONS.md D-016, D-023, D-024) are built into one library, `libnpengines.so`:
 wireguard-go (MIT) and Xray-core v1.260327.0 (Mozilla Public License 2.0, unmodified) with their Go modules and
 the Go runtime. The full license texts must be shipped with the app before any release; that has not been done.
-The project itself has no license yet; that is the owner's choice, and it interacts with the open items below.
+The project is licensed GPL-3.0-only (`LICENSE`; DECISIONS.md D-025, chosen by the owner on 2026-12-20).
 
-**Open licensing items (must be settled before any release):**
+**Licensing items still to finish before any release (the owner's decisions are made, see D-025):**
 
 1. `github.com/sagernet/sing` v0.5.1 and `github.com/sagernet/sing-shadowsocks` v0.2.7 are linked (Xray-core
    depends on them). The `LICENSE` files in those module versions match "GNU General Public License"; the exact
-   version and any additional terms have not been read yet. GPL code inside a distributed app can require the
-   whole app to be offered under the GPL. Options: confirm the terms and accept them, replace the Xray parts that
-   need sing, or drop Xray. See D-025.
+   version and any additional terms have not been read yet. The owner accepted GPL-3.0-only for the project
+   (D-025). Still to do: read those terms, bundle the texts, publish the corresponding source.
 2. `github.com/juju/ratelimit` v1.0.2 is LGPL-family (the file says it is LGPL with an exception; not yet read in full).
 3. MPL-2.0 (Xray-core, xtls/reality): file-level copyleft. We link the modules unmodified from the module proxy;
    if any of their files is ever modified, those files must be published. The notice and a pointer to the

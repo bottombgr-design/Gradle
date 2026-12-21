@@ -1,9 +1,16 @@
 name: android
 
 on:
+  # Pushes to feature branches do not run CI, to save free build minutes. Open a pull request
+  # when a branch is ready; every push to the pull request then runs the checks.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -25,13 +32,14 @@ jobs:
         run: native/engines/build-android.sh "$PWD/native/engines/build/jniLibs" 
       - uses: gradle/actions/setup-gradle@v5
       - name: Build, unit tests and lint
-        run: ./gradlew assembleDebug assembleDebugAndroidTest :core:common:test :core:tun:test :core:security:test :core:engine-api:test :engines:wireguard:test testDebugUnitTest lintDebug
+        run: ./gradlew assembleDebug assembleDebugAndroidTest :core:common:test :core:tun:test :core:security:test :core:engine-api:test :engines:wireguard:test :engines:xray:test testDebugUnitTest lintDebug
       - uses: actions/upload-artifact@v4
         with:
           name: debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
   instrumentation:
+    timeout-minutes: 45
     needs: build
     runs-on: ubuntu-latest
     steps:

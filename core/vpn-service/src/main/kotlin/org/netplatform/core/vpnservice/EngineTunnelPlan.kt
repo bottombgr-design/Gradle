@@ -3,6 +3,8 @@ package org.netplatform.core.vpnservice
 import java.util.concurrent.atomic.AtomicReference
 import org.netplatform.core.common.TunConfig
 import org.netplatform.core.engineapi.IpPacketPort
+import org.netplatform.core.engineapi.dispatch.FlowOwnerResolver
+import org.netplatform.core.engineapi.dispatch.RoutePolicy
 
 /** What the service offers an engine while it starts. Valid until the engine is stopped. */
 interface TunnelServices {
@@ -16,6 +18,13 @@ interface TunnelServices {
 sealed interface EngineStartResult {
     data class Started(val port: IpPacketPort) : EngineStartResult
 
+    /** Several engines at once. The service runs a dispatcher over [lanes] (engine id to port). */
+    data class StartedLanes(
+        val lanes: Map<String, IpPacketPort>,
+        val policy: RoutePolicy,
+        val owners: FlowOwnerResolver,
+    ) : EngineStartResult
+
     /** [message] has already been cleaned of secrets. */
     data class Failed(val message: String) : EngineStartResult
 }
@@ -28,6 +37,14 @@ sealed interface EngineStartResult {
  */
 interface EngineTunnelPlan {
     val tunConfig: TunConfig
+
+    /**
+     * True if the engine only accepts packets whose source is one of this plan's tunnel addresses
+     * (WireGuard: the server checks it). False if it does not look at the source address (Xray).
+     * The conservative default is true.
+     */
+    val sourceAddressMatters: Boolean get() = true
+
     suspend fun start(services: TunnelServices): EngineStartResult
     suspend fun stop()
 }

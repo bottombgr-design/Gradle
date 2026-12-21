@@ -1,11 +1,14 @@
 name: native
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main]
     paths: ['native/**', '.github/workflows/native.yml']
   pull_request:
     paths: ['native/**', '.github/workflows/native.yml']
   workflow_dispatch:
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   go-test:
     runs-on: ubuntu-latest

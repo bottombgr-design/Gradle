@@ -150,5 +150,21 @@ Status: Decided and measured on an API 36 emulator (XrayJniTest, 4 tests). Xray'
 - Only the needed Xray packages are linked, not `main/distro/all`, which would add a gRPC control API, a metrics listener and local proxy inbounds.
 - Size: `libnpengines.so` is 34.9 MB for x86_64 (WireGuard alone was a fraction of that). Per-ABI size is to be measured and reduced before release.
 
-## D-025: OPEN. The GPL-licensed `sagernet/sing` is linked through Xray-core
-Status: Open, needs the owner. See LICENSES_AND_NOTICES.md, open item 1. Nothing is distributed, so nothing is breached today; this must be settled before any release.
+## D-025: The project is licensed GPL-3.0-only (decided by the owner 2026-12-20)
+Status: Decided. Xray-core links `sagernet/sing` (a GPL-family module), so the owner chose to license the whole project under GNU GPL version 3 so that it can be distributed. `LICENSE` holds the GPL-3.0 text. "Only" is deliberate: it is compatible with a module offered under "3 or later" and with one offered under "3 only".
+Still to do before any release: read the exact terms in the `sing` and `sing-shadowsocks` LICENSE files (including any additional terms, such as a restriction on using the authors' names) and record them; bundle the full license texts and a pointer to the corresponding source in the app; add a license screen. The owner also accepted `juju/ratelimit` (LGPL family) on the condition that its text is bundled and the library stays replaceable; Go links statically, so we will publish the source and build script that let a user relink it.
+
+## D-026: One dispatcher, one lane per engine, no fallback
+Status: Decided (design); core written and unit tested 2026-12-20, not yet run inside the VpnService.
+- The dispatcher (`core/engine-api/.../dispatch`) is the only thing between the one tunnel and the engines. Each engine is a lane with its own bounded port and its own downlink thread; all lanes write to the one tunnel.
+- Precedence: an app rule, then the longest destination prefix. No rule means the packet is dropped and counted. There is no default engine and never a direct path. A flow keeps the engine it first got.
+- Conflicts are refused when the policy is built: two engines for the same prefix or the same app, unknown engines, bad prefixes. A wider range for one engine around a narrower range for another is allowed and reported.
+- Return path: an engine's answer is written to the tunnel only if its flow was given to that engine (5-tuple match on the reversed key). An engine cannot inject traffic into another engine's flows.
+- Failure isolation: a failed engine fails only its lane. Its flows are refused (not moved to another engine, not sent direct). The owner of the dispatcher gets one callback and decides about the tunnel.
+- Bounds: engine ports are bounded; the flow table holds at most 4096 flows (least recently used goes first) and forgets a flow after 120 s idle.
+- Known limits, chosen on purpose: IPv4 fragments are dropped (later fragments carry no ports); IPv6 packets with extension headers are classified by addresses only (ports 0); ICMP errors from routers on the path are dropped because their source is not the flow's destination; a long-idle flow's late answer is dropped. Each is counted.
+- Per-app routing needs the app that owns a flow. The dispatcher takes a `FlowOwnerResolver`; the Android one (`getConnectionOwnerUid`, API 29+) is not written yet. Where it returns nothing, only destination rules apply.
+- Hook-up (2026-12-21): `DispatchingTunnelPlan` turns each engine's own routes into destination rules for that engine and merges addresses and routes into one tunnel with the smallest MTU. The service fails the tunnel only when every engine has failed; one failed engine is published in `VpnRuntime.failedEngines` and its traffic stays refused.
+- Source addresses: WireGuard's server accepts only packets from the profile's tunnel address; Xray ignores the source. The system uses the first address on the tunnel, so the engine that checks goes first. Two engines that check different addresses are refused, because address translation is not built.
+- App rules only choose among traffic that already reaches the tunnel through the routes. They do not pull an app's other traffic in.
+- Tunnel services are shared by the plans of a multi-engine tunnel and are released when the last plan stops, so stopping one engine does not break socket protection for the other.

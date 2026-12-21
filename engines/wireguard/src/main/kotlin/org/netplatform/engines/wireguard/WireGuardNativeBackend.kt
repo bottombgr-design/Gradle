@@ -2,6 +2,8 @@ package org.netplatform.engines.wireguard
 
 
 import org.netplatform.core.common.IpLiteral
+import org.netplatform.core.engineapi.DescriptorProtector
+import org.netplatform.core.engineapi.EndpointResolver
 import org.netplatform.core.engineapi.EngineAvailability
 import org.netplatform.core.engineapi.EngineError
 import org.netplatform.core.engineapi.EngineErrorCode
