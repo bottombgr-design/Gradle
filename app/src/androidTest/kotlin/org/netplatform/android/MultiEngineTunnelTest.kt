@@ -115,6 +115,17 @@ class MultiEngineTunnelTest {
         return ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { String(it.readBytes()) }
     }
 
+    /**
+     * Sends one datagram as the shell app (uid 2000). The text goes to nc through its standard
+     * input: executeShellCommand has no shell, so a pipe in the command would not work.
+     */
+    private fun sendFromShell(host: String, port: Int, text: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val fds = automation.executeShellCommandRw("nc -u -w 1 $host $port")
+        ParcelFileDescriptor.AutoCloseOutputStream(fds[1]).use { it.write("$text\n".toByteArray()) }
+        ParcelFileDescriptor.AutoCloseInputStream(fds[0]).use { it.readBytes() }
+    }
+
     private fun waitFor(state: VpnState, timeoutMillis: Long = 30_000) {
         val end = System.currentTimeMillis() + timeoutMillis
         while (VpnRuntime.status.value.state != state && System.currentTimeMillis() < end) Thread.sleep(50)
@@ -245,6 +256,7 @@ class MultiEngineTunnelTest {
     @Test
     fun separateAppsUseSeparateEngines() {
         assumeTrue("nc is needed to send from another app", shell("which nc").trim().isNotEmpty())
+        assumeTrue("executeShellCommandRw needs API 30", Build.VERSION.SDK_INT >= 30)
         val shellUid = 2000
         // Same destination for both apps. The app rule, not the address, decides.
         connect(listOf(AppRule(Process.myUid(), "wireguard"), AppRule(shellUid, "xray")))
@@ -253,7 +265,7 @@ class MultiEngineTunnelTest {
         // The shell app's datagram to the WireGuard address goes to Xray, not to the WireGuard server.
         val before = xraySent()
         for (attempt in 1..30) {
-            shell("echo shellprobe | nc -u -w 1 10.9.0.2 9")
+            sendFromShell("10.9.0.2", 9, "shellprobe")
             Thread.sleep(250)
             if (xraySent() > before) break
         }
