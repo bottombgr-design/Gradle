@@ -39,6 +39,7 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
 
   instrumentation:
+    timeout-minutes: 45
     needs: build
     runs-on: ubuntu-latest
     steps:

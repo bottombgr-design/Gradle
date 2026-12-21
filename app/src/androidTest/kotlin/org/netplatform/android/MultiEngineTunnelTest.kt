@@ -123,7 +123,9 @@ class MultiEngineTunnelTest {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val fds = automation.executeShellCommandRw("nc -u -w 1 $host $port")
         ParcelFileDescriptor.AutoCloseOutputStream(fds[1]).use { it.write("$text\n".toByteArray()) }
-        ParcelFileDescriptor.AutoCloseInputStream(fds[0]).use { it.readBytes() }
+        // Do not wait for nc to exit: a UDP nc may keep waiting for an answer. It stops by itself
+        // after its -w timeout, and nothing here needs its output.
+        fds[0].close()
     }
 
     private fun waitFor(state: VpnState, timeoutMillis: Long = 30_000) {
@@ -253,7 +255,7 @@ class MultiEngineTunnelTest {
         assertEquals(VpnFailure.ENGINE_STOPPED_UNEXPECTEDLY, VpnRuntime.status.value.failure)
     }
 
-    @Test
+    @Test(timeout = 240_000)
     fun separateAppsUseSeparateEngines() {
         assumeTrue("nc is needed to send from another app", shell("which nc").trim().isNotEmpty())
         assumeTrue("executeShellCommandRw needs API 30", Build.VERSION.SDK_INT >= 30)
