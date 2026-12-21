@@ -80,7 +80,7 @@
 | `core/tun/src/test/kotlin/org/netplatform/core/tun/TunReaderTest.kt` | 02 | TunReaderTest | Complete | Passed 2026-12-13 | Self |
 | `core/vpn-service/build.gradle.kts` | 02 | Module build | In progress | Not built | - |
 | `core/vpn-service/src/main/AndroidManifest.xml` | 02 | Module manifest | In progress | XML parses 2026-12-13; not built | - |
-| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/NetworkPlatformVpnService.kt` | 02 | NetworkPlatformVpnService | In progress | Syntax only 2026-12-13; not built | - |
+| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/NetworkPlatformVpnService.kt` | 02 | NetworkPlatformVpnService | Complete | VpnServiceTest and MultiEngineTunnelTest, CI 2026-12-21 | - |
 | `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/ProtectedSocketHelper.kt` | 02 | ProtectedSocketHelper | In progress | Syntax only 2026-12-13; not built | - |
 | `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/ServiceNotification.kt` | 02 | ServiceNotification | In progress | Syntax only 2026-12-13; not built | - |
 | `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/TunSession.kt` | 02 | TunSession | In progress | Syntax only 2026-12-13; not built | - |
@@ -214,8 +214,8 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayValidatorTest.kt` | 04 | Validator tests | Complete | Run locally | - |
 | `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayNativeBackendTest.kt` | 04 | Backend tests with a fake bridge | Complete | Run locally | - |
 | `engines/xray/src/test/kotlin/org/netplatform/engines/xray/XrayEngineTest.kt` | 04 | Engine lifecycle tests | Complete | Run locally | - |
-| `app/src/main/kotlin/org/netplatform/android/engine/XrayTunnelPlan.kt` | 04 | Runs an Xray profile inside the VpnService tunnel | In progress | Compiled in CI only; XrayTunnelTest | - |
-| `app/src/androidTest/kotlin/org/netplatform/android/XrayTunnelTest.kt` | 04 | Emulator test of Xray under the real VpnService | In progress | Not yet run in CI | - |
+| `app/src/main/kotlin/org/netplatform/android/engine/XrayTunnelPlan.kt` | 04 | Runs an Xray profile inside the VpnService tunnel | Complete | XrayTunnelTest (5), CI 2026-12-21 | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/XrayTunnelTest.kt` | 04 | Emulator test of Xray under the real VpnService | Complete | Passed in CI 2026-12-21 | - |
 | `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayLinkExporter.kt` | 04 | Writes a profile back to a vless:// link, with or without the user id | Complete | XrayLinkExporterTest (3) | - |
 | `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayProfileStore.kt` | 04 | Encrypted profile storage | Complete | XrayProfileStoreTest (8) | - |
 | `engines/xray/src/main/kotlin/org/netplatform/engines/xray/XrayProfileService.kt` | 04 | Import, list, load, delete and route parsing for the UI | Complete | XrayProfileServiceTest (7) | - |
@@ -226,7 +226,7 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/FlowKey.kt` | 05 | Flow identifiers and the classifier | Complete | FlowClassifierTest (6) | - |
 | `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/RoutePolicy.kt` | 05 | Route precedence and conflict detection | Complete | RoutePolicyTest (10) | - |
 | `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/FlowTable.kt` | 05 | Bounded flow memory | Complete | FlowTableTest (2) | - |
-| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/Dispatcher.kt` | 05 | Lanes, return-path mapping, failure isolation | In progress | DispatcherTest (18); not yet run inside the VpnService | - |
+| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/Dispatcher.kt` | 05 | Lanes, return-path mapping, failure isolation | Complete | DispatcherTest (18) and MultiEngineTunnelTest, CI 2026-12-21 | - |
 | `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/DispatchTestSupport.kt` | 05 | Fake engines and packet builders | Complete | Used by the dispatcher tests | - |
 | `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/FlowClassifierTest.kt` | 05 | Classifier tests | Complete | Run locally | - |
 | `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/RoutePolicyTest.kt` | 05 | Policy tests | Complete | Run locally | - |
@@ -234,6 +234,6 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/DispatcherTest.kt` | 05 | Dispatcher tests | Complete | Run locally, repeated 3 times for thread timing | - |
 | `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/DispatchingTunnelPlan.kt` | 05 | Several engine plans in one tunnel | Complete | DispatchingTunnelPlanTest (10), run locally | - |
 | `core/vpn-service/src/test/kotlin/org/netplatform/core/vpnservice/DispatchingTunnelPlanTest.kt` | 05 | Plan tests | Complete | Run locally | - |
-| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/AndroidFlowOwnerResolver.kt` | 05 | Finds the app that owns a flow | In progress | Compiled and run in CI only | - |
-| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/NetworkPlatformVpnService.kt` | 05 | Runs a dispatcher when the plan has several engines | In progress | Changed 2026-12-21; not compiled or run | - |
-| `app/src/androidTest/kotlin/org/netplatform/android/MultiEngineTunnelTest.kt` | 05 | Emulator acceptance test for two engines | In progress | Not yet run | - |
+| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/AndroidFlowOwnerResolver.kt` | 05 | Finds the app that owns a flow | Complete | MultiEngineTunnelTest per-app test, CI 2026-12-21 | - |
+| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/NetworkPlatformVpnService.kt` | 05 | Runs a dispatcher when the plan has several engines | Complete | VpnServiceTest and MultiEngineTunnelTest, CI 2026-12-21 | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/MultiEngineTunnelTest.kt` | 05 | Emulator acceptance test for two engines | Complete | 3 tests passed in CI 2026-12-21 | - |
