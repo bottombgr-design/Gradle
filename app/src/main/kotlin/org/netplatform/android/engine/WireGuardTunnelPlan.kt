@@ -20,8 +20,21 @@ import org.netplatform.engines.wireguard.WireGuardProfile
  * an unprotected socket or resolve through the tunnel.
  */
 class LateBoundTunnelServices : DescriptorProtector, EndpointResolver {
-    @Volatile
-    var services: TunnelServices? = null
+    private val lock = Any()
+    private var current: TunnelServices? = null
+    private var users = 0
+
+    private val services: TunnelServices? get() = synchronized(lock) { current }
+
+    /** Plans that run at the same time share this object; the services go away with the last one. */
+    fun acquire(services: TunnelServices) = synchronized(lock) {
+        current = services
+        users++
+    }
+
+    fun release() = synchronized(lock) {
+        if (users > 0 && --users == 0) current = null
+    }
 
     override fun protect(fd: Int): Boolean = services?.protect(fd) ?: false
 
@@ -50,10 +63,12 @@ class WireGuardTunnelPlan private constructor(
     private val mutex = Mutex()
     private var engine: ProtocolEngine? = null
     private var stopped = false
+    private var acquired = false
 
     override suspend fun start(services: TunnelServices): EngineStartResult = mutex.withLock {
         if (stopped) return EngineStartResult.Failed("The tunnel was stopped before the engine started")
-        late.services = services
+        late.acquire(services)
+        acquired = true
         val e = newEngine().also { engine = it }
         val steps = listOf<suspend () -> EngineResult<*>>(
             { e.initialize() },
@@ -87,7 +102,10 @@ class WireGuardTunnelPlan private constructor(
             it.release()
         }
         engine = null
-        late.services = null
+        if (acquired) {
+            late.release()
+            acquired = false
+        }
     }
 
     companion object {

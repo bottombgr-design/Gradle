@@ -232,3 +232,8 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/RoutePolicyTest.kt` | 05 | Policy tests | Complete | Run locally | - |
 | `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/FlowTableTest.kt` | 05 | Table tests | Complete | Run locally | - |
 | `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/DispatcherTest.kt` | 05 | Dispatcher tests | Complete | Run locally, repeated 3 times for thread timing | - |
+| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/DispatchingTunnelPlan.kt` | 05 | Several engine plans in one tunnel | Complete | DispatchingTunnelPlanTest (10), run locally | - |
+| `core/vpn-service/src/test/kotlin/org/netplatform/core/vpnservice/DispatchingTunnelPlanTest.kt` | 05 | Plan tests | Complete | Run locally | - |
+| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/AndroidFlowOwnerResolver.kt` | 05 | Finds the app that owns a flow | In progress | Compiled and run in CI only | - |
+| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/NetworkPlatformVpnService.kt` | 05 | Runs a dispatcher when the plan has several engines | In progress | Changed 2026-12-21; not compiled or run | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/MultiEngineTunnelTest.kt` | 05 | Emulator acceptance test for two engines | In progress | Not yet run | - |

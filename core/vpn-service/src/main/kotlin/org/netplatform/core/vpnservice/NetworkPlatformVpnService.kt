@@ -25,6 +25,7 @@ import org.netplatform.core.common.VpnEvent
 import org.netplatform.core.common.VpnFailure
 import org.netplatform.core.common.VpnState
 import org.netplatform.core.engineapi.EnginePump
+import org.netplatform.core.engineapi.dispatch.Dispatcher
 import org.netplatform.core.networkstate.NetworkStateObserver
 import org.netplatform.core.tun.PacketSink
 
@@ -44,6 +45,11 @@ class NetworkPlatformVpnService : VpnService() {
     /** Read by the tunnel reader thread. Null means no engine is ready: packets are dropped. */
     @Volatile
     private var pump: EnginePump? = null
+
+    /** Set instead of [pump] when the plan runs several engines. */
+    @Volatile
+    private var dispatcher: Dispatcher? = null
+    private val failedLanes = mutableSetOf<String>()
 
     override fun onCreate() {
         super.onCreate()
@@ -125,7 +131,10 @@ class NetworkPlatformVpnService : VpnService() {
             descriptor,
             // Without an engine, packets are discarded (Phase 02 test tunnel). With one, they go
             // to its pump; until the pump exists they are dropped, never sent anywhere else.
-            PacketSink { info, buffer, length -> pump?.uplink?.onPacket(info, buffer, length) },
+            PacketSink { info, buffer, length ->
+                val single = pump
+                if (single != null) single.uplink.onPacket(info, buffer, length) else dispatcher?.uplink?.onPacket(info, buffer, length)
+            },
         ) { main.post { if (session != null) fail(VpnFailure.TUN_IO_FAILURE) } }
         session = newSession
         newSession.start()
@@ -167,12 +176,33 @@ class NetworkPlatformVpnService : VpnService() {
                     newPump.start()
                     VpnRuntime.dispatch(VpnEvent.Established)
                 }
+                is EngineStartResult.StartedLanes -> {
+                    val total = result.lanes.size
+                    val newDispatcher = Dispatcher(
+                        result.lanes, active.output, result.policy, result.owners,
+                        onLaneFailure = { id, _ -> main.post { if (session === active) laneFailed(id, total) } },
+                    )
+                    dispatcher = newDispatcher
+                    newDispatcher.start()
+                    VpnRuntime.dispatch(VpnEvent.Established)
+                }
                 is EngineStartResult.Failed -> {
                     Log.w(TAG, "engine start failed: ${result.message}")
                     fail(VpnFailure.ENGINE_START_FAILED)
                 }
             }
         }
+    }
+
+    /**
+     * One engine of several failed. The others keep running and the failed one's traffic is
+     * refused by the dispatcher. Only when every engine has failed does the tunnel fail.
+     */
+    private fun laneFailed(id: String, total: Int) {
+        Log.w(TAG, "engine failed: $id")
+        failedLanes += id
+        VpnRuntime.publishFailedEngines(failedLanes.toSet())
+        if (failedLanes.size >= total) fail(VpnFailure.ENGINE_STOPPED_UNEXPECTEDLY)
     }
 
     private fun startBackgroundWork(active: TunSession) {
@@ -221,6 +251,10 @@ class NetworkPlatformVpnService : VpnService() {
         scope = null
         pump?.stop()
         pump = null
+        dispatcher?.stop()
+        dispatcher = null
+        failedLanes.clear()
+        VpnRuntime.publishFailedEngines(emptySet())
         networks?.stop()
         networks = null
         session?.close()

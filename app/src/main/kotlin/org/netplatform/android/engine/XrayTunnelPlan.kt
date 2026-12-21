@@ -37,10 +37,15 @@ class XrayTunnelPlan private constructor(
     private val mutex = Mutex()
     private var engine: ProtocolEngine? = null
     private var stopped = false
+    private var acquired = false
+
+    /** Xray terminates the connections itself and does not look at the source address. */
+    override val sourceAddressMatters: Boolean = false
 
     override suspend fun start(services: TunnelServices): EngineStartResult = mutex.withLock {
         if (stopped) return EngineStartResult.Failed("The tunnel was stopped before the engine started")
-        late.services = services
+        late.acquire(services)
+        acquired = true
         val e = newEngine().also { engine = it }
         val steps = listOf<suspend () -> EngineResult<*>>(
             { e.initialize() },
@@ -74,7 +79,10 @@ class XrayTunnelPlan private constructor(
             it.release()
         }
         engine = null
-        late.services = null
+        if (acquired) {
+            late.release()
+            acquired = false
+        }
     }
 
     companion object {

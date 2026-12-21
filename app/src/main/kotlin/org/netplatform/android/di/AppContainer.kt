@@ -14,6 +14,11 @@ import org.netplatform.android.engine.WireGuardTunnelPlan
 import org.netplatform.android.engine.XrayPlanResult
 import org.netplatform.android.engine.XrayTunnelPlan
 import org.netplatform.core.common.IpPrefix
+import org.netplatform.core.engineapi.dispatch.AppRule
+import org.netplatform.core.vpnservice.AndroidFlowOwnerResolver
+import org.netplatform.core.vpnservice.DispatchingPlanResult
+import org.netplatform.core.vpnservice.DispatchingTunnelPlan
+import org.netplatform.core.vpnservice.LanePlan
 import org.netplatform.engines.xray.JniXrayBridge
 import org.netplatform.engines.xray.XrayEngine
 import org.netplatform.engines.xray.XrayNativeBackend
@@ -97,6 +102,32 @@ class AppContainer(context: Context) {
         return WireGuardTunnelPlan.create(profile, wireGuardBackend, tunnelServices) { WireGuardEngine(wireGuardBackend) }
     }
 
+    /**
+     * A plan that runs one WireGuard profile and one Xray profile at the same time through the one
+     * tunnel. WireGuard takes its own AllowedIPs; Xray takes [xrayRoutes]. [appRules] send an app's
+     * traffic that reaches the tunnel to one engine. See D-026 for the limits.
+     */
+    fun multiEnginePlan(
+        wireGuardProfileId: String,
+        xrayProfileId: String,
+        xrayRoutes: List<IpPrefix>,
+        appRules: List<AppRule> = emptyList(),
+    ): DispatchingPlanResult {
+        val wg = when (val r = wireGuardPlan(wireGuardProfileId)) {
+            is WireGuardPlanResult.Ready -> r.plan
+            is WireGuardPlanResult.Rejected -> return DispatchingPlanResult.Rejected(r.reason)
+        }
+        val xray = when (val r = xrayPlan(xrayProfileId, xrayRoutes)) {
+            is XrayPlanResult.Ready -> r.plan
+            is XrayPlanResult.Rejected -> return DispatchingPlanResult.Rejected(r.reason)
+        }
+        return DispatchingTunnelPlan.create(
+            listOf(LanePlan(WIREGUARD_LANE, wg), LanePlan(XRAY_LANE, xray)),
+            appRules,
+            AndroidFlowOwnerResolver(appContext),
+        )
+    }
+
     /** Encrypted with a Keystore key. Not backed up (see D-006). */
     val wireGuardProfiles: WireGuardProfileStore by lazy {
         WireGuardProfileStore(
@@ -111,5 +142,10 @@ class AppContainer(context: Context) {
 
     val themePreferences: ThemePreferenceRepository by lazy {
         ThemePreferenceRepository(appContext.settingsDataStore)
+    }
+
+    companion object {
+        const val WIREGUARD_LANE = "wireguard"
+        const val XRAY_LANE = "xray"
     }
 }
