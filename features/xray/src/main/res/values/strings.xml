@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xr_title">Xray</string>
+    <string name="xr_backend">Connection</string>
+    <string name="xr_no_backend">Cannot connect: the native Xray library is not available in this version. Profiles can be stored and checked.</string>
+    <string name="xr_backend_ready">Ready to connect</string>
+    <string name="xr_routes">Destinations</string>
+    <string name="xr_routes_hint">Only traffic to these addresses goes through Xray. Sending all traffic through the tunnel needs the kill switch, which is not built yet, so wide ranges are refused.</string>
+    <string name="xr_routes_label">Addresses or ranges, such as 198.51.100.0/24</string>
+    <string name="xr_profiles">Profiles</string>
+    <string name="xr_loading">Loading</string>
+    <string name="xr_empty">No profiles</string>
+    <string name="xr_empty_detail">Import a vless:// link below. It is stored encrypted on this device only.</string>
+    <string name="xr_stored">Stored, encrypted</string>
+    <string name="xr_server">Server: %1$s</string>
+    <string name="xr_security_none">No transport security</string>
+    <string name="xr_security_tls">TLS</string>
+    <string name="xr_security_reality">REALITY</string>
+    <string name="xr_corrupt_unreadable">Cannot be read from storage</string>
+    <string name="xr_corrupt_decrypt">Cannot be decrypted. It was changed or its key is gone.</string>
+    <string name="xr_corrupt_invalid">Content is not a valid profile</string>
+    <string name="xr_delete">Delete</string>
+    <string name="xr_connect">Connect</string>
+    <string name="xr_import">Import profile</string>
+    <string name="xr_name">Profile name (optional)</string>
+    <string name="xr_link">Paste vless:// link</string>
+    <string name="xr_import_hint">The text stays in memory only and is cleared after a successful import. Links are only read, never opened or run.</string>
+    <string name="xr_import_action">Import</string>
+    <string name="xr_imported">Imported and saved</string>
+    <string name="xr_rejected">Not imported</string>
+    <string name="xr_log">Log</string>
+    <string name="xr_log_hint">Kept in memory only, cleared when the app is closed. Secrets are masked when entries are added.</string>
+    <string name="xr_log_empty">No events yet</string>
+    <string name="xr_log_refresh">Refresh</string>
+    <string name="xr_log_clear">Clear</string>
+    <string name="xr_log_line">%1$s: %2$s</string>
+</resources>

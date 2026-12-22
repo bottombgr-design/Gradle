@@ -28,6 +28,8 @@ import org.netplatform.core.engineapi.RegisteredEngine
 import org.netplatform.core.engineapi.EngineLog
 import org.netplatform.engines.wireguard.WireGuardProfileService
 import org.netplatform.feature.wireguard.WireGuardScreen
+import org.netplatform.feature.xray.XrayScreen
+import org.netplatform.engines.xray.XrayProfileService
 import org.netplatform.designsystem.components.R as ComponentsR
 import org.netplatform.designsystem.components.ScreenColumn
 import org.netplatform.designsystem.theme.MinTouchTarget
@@ -51,8 +53,11 @@ fun NetworkPlatformApp(
     engines: List<RegisteredEngine>,
     wireGuard: WireGuardProfileService,
     wireGuardLog: EngineLog,
+    xray: XrayProfileService,
+    xrayLog: EngineLog,
     onToggleVpn: () -> Unit,
     onConnectWireGuard: suspend (String) -> String?,
+    onConnectXray: suspend (String, String) -> String?,
 ) {
     val screenStates = rememberSaveableStateHolder()
     BackHandler(enabled = current.back() != null) { current.back()?.let(onNavigate) }
@@ -74,12 +79,19 @@ fun NetworkPlatformApp(
                     Destination.DASHBOARD -> DashboardScreen(dashboard, onToggleVpn)
                     Destination.ENGINES -> EnginesScreen(engines) { id ->
                         if (id == "wireguard") onNavigate(Destination.WIREGUARD)
+                        if (id == "xray") onNavigate(Destination.XRAY)
                     }
                     Destination.WIREGUARD -> WireGuardScreen(
                         service = wireGuard,
                         log = wireGuardLog,
                         backendAvailable = engines.any { it.descriptor.id.value == "wireguard" && it.availability == EngineAvailability.Available },
                         onConnect = onConnectWireGuard,
+                    )
+                    Destination.XRAY -> XrayScreen(
+                        service = xray,
+                        log = xrayLog,
+                        backendAvailable = engines.any { it.descriptor.id.value == "xray" && it.availability == EngineAvailability.Available },
+                        onConnect = onConnectXray,
                     )
                     Destination.SCANNER -> ScannerScreen()
                     Destination.APPLICATIONS -> ApplicationsScreen()

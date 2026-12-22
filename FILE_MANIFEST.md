@@ -237,3 +237,7 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/AndroidFlowOwnerResolver.kt` | 05 | Finds the app that owns a flow | Complete | MultiEngineTunnelTest per-app test, CI 2026-12-21 | - |
 | `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/NetworkPlatformVpnService.kt` | 05 | Runs a dispatcher when the plan has several engines | Complete | VpnServiceTest and MultiEngineTunnelTest, CI 2026-12-21 | - |
 | `app/src/androidTest/kotlin/org/netplatform/android/MultiEngineTunnelTest.kt` | 05 | Emulator acceptance test for two engines | Complete | 3 tests passed in CI 2026-12-21 | - |
+| `features/xray/build.gradle.kts` | 04 | Xray feature module | In progress | Built in CI only | - |
+| `features/xray/src/main/kotlin/org/netplatform/feature/xray/XrayScreen.kt` | 04 | Xray profiles screen | In progress | XrayScreenTest (3) | - |
+| `features/xray/src/main/res/values/strings.xml` | 04 | Xray screen text | In progress | Built in CI only | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/XrayScreenTest.kt` | 04 | UI test for the Xray screen | In progress | Not yet run | - |

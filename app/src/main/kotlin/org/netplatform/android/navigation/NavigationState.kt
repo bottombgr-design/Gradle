@@ -11,6 +11,7 @@ enum class Destination(val route: String, val parent: Destination? = null) {
     RULES("rules", MORE),
     SETTINGS("settings", MORE),
     WIREGUARD("wireguard", ENGINES),
+    XRAY("xray", ENGINES),
     ;
 
     /** The item to highlight in the bar or rail. */

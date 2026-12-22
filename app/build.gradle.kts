@@ -55,6 +55,7 @@ dependencies {
     implementation(project(":features:rules"))
     implementation(project(":features:settings"))
     implementation(project(":features:wireguard"))
+    implementation(project(":features:xray"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.activity.compose)

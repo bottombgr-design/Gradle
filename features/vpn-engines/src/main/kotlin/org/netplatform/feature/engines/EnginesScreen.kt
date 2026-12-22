@@ -15,7 +15,7 @@ import org.netplatform.designsystem.components.StatusTone
 import org.netplatform.designsystem.theme.MinTouchTarget
 
 // Engines that have a detail screen.
-private val screensAvailable = setOf("wireguard")
+private val screensAvailable = setOf("wireguard", "xray")
 
 // Engine ids and product names in implementation order (spec 2.1). Names are not translated.
 private val plannedEngines = listOf(
