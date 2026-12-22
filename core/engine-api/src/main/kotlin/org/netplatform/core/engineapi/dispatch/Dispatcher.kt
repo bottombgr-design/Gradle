@@ -36,6 +36,8 @@ data class DispatcherCounters(
     val noRoute: Long,
     val fragments: Long,
     val malformed: Long,
+    /** TCP or UDP packets refused because app rules exist and the app that owns the flow could not be found. */
+    val ownerUnknown: Long,
     val flows: Int,
     val flowEvictions: Long,
 )
@@ -46,8 +48,8 @@ data class DispatcherCounters(
  *
  * Rules that this class keeps:
  *  - A flow is given to one engine when its first packet arrives and stays there.
- *  - A packet that no rule routes, that belongs to a failed engine, or that its engine refuses is
- *    dropped and counted. Nothing is ever sent around the engines.
+ *  - A packet that no rule routes, that belongs to a failed engine, that its engine refuses, or
+ *    whose app cannot be found while app rules exist (TCP and UDP), is dropped and counted. Nothing is ever sent around the engines.
  *  - A failed engine stops only its own lane. The other lanes keep running; [onLaneFailure]
  *    reports it once, and the owner decides what to do about the tunnel.
  *  - An answer from an engine is written to the tunnel only if it belongs to a flow given to that
@@ -90,6 +92,7 @@ class Dispatcher(
     private val noRoute = AtomicLong()
     private val fragments = AtomicLong()
     private val malformed = AtomicLong()
+    private val ownerUnknown = AtomicLong()
 
     /** Give this to the tunnel reader. It never blocks. */
     val uplink: PacketSink = PacketSink { info, buffer, length -> dispatch(info, buffer, length) }
@@ -131,7 +134,7 @@ class Dispatcher(
                     l.downlinkPackets.get(), l.downlinkInvalid.get(), l.downlinkUnmapped.get(), l.failed.get(),
                 )
             },
-            noRoute.get(), fragments.get(), malformed.get(), flows, evictions,
+            noRoute.get(), fragments.get(), malformed.get(), ownerUnknown.get(), flows, evictions,
         )
     }
 
@@ -155,6 +158,13 @@ class Dispatcher(
 
     private fun decideNewFlow(key: FlowKey, now: Long): Lane? {
         val uid = if (policy.hasAppRules) owners.ownerUid(key) else null
+        if (policy.hasAppRules && uid == null && (key.protocol == TCP || key.protocol == UDP)) {
+            // The app decides the engine, and the app is not known (yet). Falling back to the
+            // destination rule would put the flow on the wrong engine for good, so the packet is
+            // refused and the flow is not remembered; a retransmission is looked up again.
+            ownerUnknown.incrementAndGet()
+            return null
+        }
         val decision = policy.decide(uid, key.destination)
         val lane = (decision as? RouteDecision.ToEngine)?.let { lanes[it.engineId] }
         if (lane == null) {
@@ -208,6 +218,8 @@ class Dispatcher(
     }
 
     companion object {
+        private const val TCP = 6
+        private const val UDP = 17
         const val DEFAULT_MAX_FLOWS = 4096
         const val DEFAULT_IDLE_MILLIS = 120_000L
         const val DEFAULT_BUFFER_SIZE = 32 * 1024

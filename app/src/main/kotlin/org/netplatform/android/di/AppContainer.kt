@@ -21,6 +21,7 @@ import org.netplatform.core.vpnservice.DispatchingTunnelPlan
 import org.netplatform.core.vpnservice.LanePlan
 import org.netplatform.engines.xray.JniXrayBridge
 import org.netplatform.engines.xray.XrayEngine
+import org.netplatform.engines.xray.XrayEngineFactory
 import org.netplatform.engines.xray.XrayNativeBackend
 import org.netplatform.engines.xray.XrayProfile
 import org.netplatform.engines.xray.XrayProfileService
@@ -42,7 +43,10 @@ class AppContainer(context: Context) {
 
     /** Engines are registered here, the only place that knows the protocol modules. */
     val engineRegistry: EngineRegistry by lazy {
-        EngineRegistry().apply { register(WireGuardEngineFactory(wireGuardBackend)) }
+        EngineRegistry().apply {
+            register(WireGuardEngineFactory(wireGuardBackend))
+            register(XrayEngineFactory(xrayBackend, XrayTunnelPlan.DEFAULT_MTU))
+        }
     }
 
     val wireGuardLog: EngineLog = EngineLog()

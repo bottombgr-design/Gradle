@@ -28,6 +28,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.netplatform.android.app.NetworkPlatformApp
 import org.netplatform.android.engine.WireGuardPlanResult
+import org.netplatform.android.engine.XrayPlanResult
+import org.netplatform.engines.xray.XrayProfileService
+import org.netplatform.engines.xray.XrayRoutesResult
 import org.netplatform.android.app.ThemeViewModel
 import org.netplatform.android.navigation.Destination
 import org.netplatform.core.common.VpnEvent
@@ -100,8 +103,11 @@ class MainActivity : ComponentActivity() {
                             engines = engines,
                             wireGuard = (application as NetworkPlatformApplication).container.wireGuardProfileService,
                             wireGuardLog = (application as NetworkPlatformApplication).container.wireGuardLog,
+                            xray = (application as NetworkPlatformApplication).container.xrayProfileService,
+                            xrayLog = (application as NetworkPlatformApplication).container.xrayLog,
                             onToggleVpn = ::toggleVpn,
                             onConnectWireGuard = ::connectWireGuard,
+                            onConnectXray = ::connectXray,
                         )
                     }
                 }
@@ -140,6 +146,26 @@ class MainActivity : ComponentActivity() {
         return when (val result = withContext(Dispatchers.IO) { container.wireGuardPlan(profileId) }) {
             is WireGuardPlanResult.Rejected -> result.reason
             is WireGuardPlanResult.Ready -> {
+                pendingPlan = result.plan
+                startVpnFlow()
+                null
+            }
+        }
+    }
+
+    /** Returns null when the connection is being started, else a message for the user. */
+    private suspend fun connectXray(profileId: String, routesText: String): String? {
+        val state = VpnRuntime.status.value.state
+        if (state != VpnState.STOPPED && state != VpnState.FAILED) return getString(R.string.connect_busy)
+        val routes = when (val parsed = XrayProfileService.parseRoutes(routesText)) {
+            is XrayRoutesResult.Invalid -> return parsed.message
+            is XrayRoutesResult.Parsed -> parsed.routes
+        }
+        val container = (application as NetworkPlatformApplication).container
+        // Decrypts the profile, so it stays off the main thread.
+        return when (val result = withContext(Dispatchers.IO) { container.xrayPlan(profileId, routes) }) {
+            is XrayPlanResult.Rejected -> result.reason
+            is XrayPlanResult.Ready -> {
                 pendingPlan = result.plan
                 startVpnFlow()
                 null

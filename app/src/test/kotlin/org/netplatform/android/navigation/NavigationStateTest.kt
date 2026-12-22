@@ -24,6 +24,9 @@ class NavigationStateTest {
         assertEquals(Destination.ENGINES, Destination.WIREGUARD.parent)
         assertEquals(Destination.ENGINES, Destination.WIREGUARD.primary)
         assertEquals(Destination.ENGINES, Destination.WIREGUARD.back())
+        assertEquals(Destination.ENGINES, Destination.XRAY.parent)
+        assertEquals(Destination.ENGINES, Destination.XRAY.primary)
+        assertEquals(Destination.ENGINES, Destination.XRAY.back())
     }
 
     @Test
