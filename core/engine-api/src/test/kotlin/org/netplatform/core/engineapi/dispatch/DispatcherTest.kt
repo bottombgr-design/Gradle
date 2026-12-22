@@ -123,7 +123,7 @@ class DispatcherTest {
 
     @Test
     fun anAppRuleForAFailedEngineDoesNotFallBackToADestinationRule() {
-        val owners = FlowOwnerResolver { if (it.sourcePort == 5000) 10123 else null }
+        val owners = FlowOwnerResolver { if (it.sourcePort == 5000) 10123 else 10124 }
         val d = build(
             destinations = listOf(rule("10.1.0.0/16", "wg"), rule("10.2.0.0/16", "xr")),
             apps = listOf(AppRule(10123, "wg")),
@@ -143,7 +143,7 @@ class DispatcherTest {
 
     @Test
     fun separateAppsUseSeparateEngines() {
-        val owners = FlowOwnerResolver { key -> when (key.sourcePort) { 6000 -> 10001; 6001 -> 10002; else -> null } }
+        val owners = FlowOwnerResolver { key -> when (key.sourcePort) { 6000 -> 10001; 6001 -> 10002; else -> 10003 } }
         val d = build(
             destinations = emptyList(),
             apps = listOf(AppRule(10001, "wg"), AppRule(10002, "xr")),
@@ -157,6 +157,33 @@ class DispatcherTest {
         assertEquals(1L, d.counters().noRoute)
         wg.deliver(Packets.udp("203.0.113.9", "10.9.0.1", 443, 6000))
         awaitUntil("answer to the first app") { out.packets.size == 1 }
+    }
+
+    @Test
+    fun anUnknownAppIsRefusedNotGivenToTheDestinationEngineAndNotRemembered() {
+        var known = false
+        val d = build(
+            apps = listOf(AppRule(10001, "xr")),
+            owners = FlowOwnerResolver { if (known) 10001 else null },
+        )
+        // The destination rule says wg, but the app rule says xr, and the app is not known yet.
+        repeat(3) { feed(d, Packets.udp("10.9.0.1", "10.1.0.5", 6000, 53)) }
+        assertTrue(wg.sent.isEmpty() && xr.sent.isEmpty())
+        assertEquals(3L, d.counters().ownerUnknown)
+        assertEquals(0, d.counters().flows)
+        // Once the app can be found, the same flow goes to the app's engine.
+        known = true
+        feed(d, Packets.udp("10.9.0.1", "10.1.0.5", 6000, 53))
+        assertEquals(1, xr.sent.size)
+        assertTrue(wg.sent.isEmpty())
+    }
+
+    @Test
+    fun protocolsWithoutPortsUseTheDestinationRuleWhenTheOwnerIsUnknown() {
+        val d = build(apps = listOf(AppRule(10001, "xr")), owners = FlowOwnerResolver { null })
+        feed(d, Packets.v4("10.9.0.1", "10.1.0.5", 1, 0, 0, payloadSize = 8)) // ICMP
+        assertEquals(1, wg.sent.size)
+        assertEquals(0L, d.counters().ownerUnknown)
     }
 
     @Test

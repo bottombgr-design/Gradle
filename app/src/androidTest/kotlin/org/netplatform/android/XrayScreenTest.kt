@@ -76,7 +76,7 @@ class XrayScreenTest {
         compose.onNodeWithText(profileName).performScrollTo().assertIsDisplayed()
         assertEquals(listOf(profileName), service.list().mapNotNull { it.name }.filter { it == profileName })
         // The pasted text is cleared after a successful import.
-        compose.onNodeWithText("Imported and saved").assertIsDisplayed()
+        compose.onNodeWithText("Imported and saved").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(XrayTags.LINK).assert(hasText(link, substring = true).not())
 
         tap(XrayTags.DELETE)

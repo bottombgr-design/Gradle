@@ -272,7 +272,12 @@ class MultiEngineTunnelTest {
             if (xraySent() > before) break
         }
         assertTrue("the shell app's traffic did not reach Xray; stats=${xrayBackend.statistics()}", xraySent() > before)
-        assertNull("the WireGuard server must not see the shell app's traffic", serverReceive(1_000))
+        val stray = serverReceive(1_000)
+        assertNull(
+            "the WireGuard server must not see the shell app's traffic; got ${stray?.size} bytes: " +
+                stray?.let { String(it, Charsets.ISO_8859_1).filter { c -> c.code in 32..126 } },
+            stray,
+        )
 
         // This app's datagram to the same address goes through WireGuard. A connected socket
         // lets the system find which app owns the flow.
