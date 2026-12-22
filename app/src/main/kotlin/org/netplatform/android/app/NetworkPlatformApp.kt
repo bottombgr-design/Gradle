@@ -29,6 +29,8 @@ import org.netplatform.core.engineapi.EngineLog
 import org.netplatform.engines.wireguard.WireGuardProfileService
 import org.netplatform.feature.wireguard.WireGuardScreen
 import org.netplatform.feature.xray.XrayScreen
+import org.netplatform.feature.combined.CombinedScreen
+import org.netplatform.feature.engines.COMBINED_ID
 import org.netplatform.engines.xray.XrayProfileService
 import org.netplatform.designsystem.components.R as ComponentsR
 import org.netplatform.designsystem.components.ScreenColumn
@@ -58,6 +60,8 @@ fun NetworkPlatformApp(
     onToggleVpn: () -> Unit,
     onConnectWireGuard: suspend (String) -> String?,
     onConnectXray: suspend (String, String) -> String?,
+    failedEngines: Set<String>,
+    onConnectCombined: suspend (String, String, String) -> String?,
 ) {
     val screenStates = rememberSaveableStateHolder()
     BackHandler(enabled = current.back() != null) { current.back()?.let(onNavigate) }
@@ -80,6 +84,7 @@ fun NetworkPlatformApp(
                     Destination.ENGINES -> EnginesScreen(engines) { id ->
                         if (id == "wireguard") onNavigate(Destination.WIREGUARD)
                         if (id == "xray") onNavigate(Destination.XRAY)
+                        if (id == COMBINED_ID) onNavigate(Destination.COMBINED)
                     }
                     Destination.WIREGUARD -> WireGuardScreen(
                         service = wireGuard,
@@ -92,6 +97,15 @@ fun NetworkPlatformApp(
                         log = xrayLog,
                         backendAvailable = engines.any { it.descriptor.id.value == "xray" && it.availability == EngineAvailability.Available },
                         onConnect = onConnectXray,
+                    )
+                    Destination.COMBINED -> CombinedScreen(
+                        wireGuard = wireGuard,
+                        xray = xray,
+                        backendReady = listOf("wireguard", "xray").all { id ->
+                            engines.any { it.descriptor.id.value == id && it.availability == EngineAvailability.Available }
+                        },
+                        failedEngines = failedEngines,
+                        onConnect = onConnectCombined,
                     )
                     Destination.SCANNER -> ScannerScreen()
                     Destination.APPLICATIONS -> ApplicationsScreen()

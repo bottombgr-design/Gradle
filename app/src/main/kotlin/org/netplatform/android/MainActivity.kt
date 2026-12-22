@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
 import org.netplatform.android.app.NetworkPlatformApp
 import org.netplatform.android.engine.WireGuardPlanResult
 import org.netplatform.android.engine.XrayPlanResult
+import org.netplatform.core.vpnservice.DispatchingPlanResult
 import org.netplatform.engines.xray.XrayProfileService
 import org.netplatform.engines.xray.XrayRoutesResult
 import org.netplatform.android.app.ThemeViewModel
@@ -78,6 +79,7 @@ class MainActivity : ComponentActivity() {
             val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
             val vpn by VpnRuntime.status.collectAsStateWithLifecycle()
             val counters by VpnRuntime.counters.collectAsStateWithLifecycle()
+            val failedEngines by VpnRuntime.failedEngines.collectAsStateWithLifecycle()
             val network by networkObserver.snapshot.collectAsStateWithLifecycle()
             val engines = remember { (application as NetworkPlatformApplication).container.engineRegistry.entries() }
             val systemIsDark = isSystemInDarkTheme()
@@ -108,6 +110,8 @@ class MainActivity : ComponentActivity() {
                             onToggleVpn = ::toggleVpn,
                             onConnectWireGuard = ::connectWireGuard,
                             onConnectXray = ::connectXray,
+                            failedEngines = failedEngines,
+                            onConnectCombined = ::connectCombined,
                         )
                     }
                 }
@@ -166,6 +170,27 @@ class MainActivity : ComponentActivity() {
         return when (val result = withContext(Dispatchers.IO) { container.xrayPlan(profileId, routes) }) {
             is XrayPlanResult.Rejected -> result.reason
             is XrayPlanResult.Ready -> {
+                pendingPlan = result.plan
+                startVpnFlow()
+                null
+            }
+        }
+    }
+
+    /** Returns null when the connection is being started, else a message for the user. */
+    private suspend fun connectCombined(wireGuardId: String, xrayId: String, routesText: String): String? {
+        val state = VpnRuntime.status.value.state
+        if (state != VpnState.STOPPED && state != VpnState.FAILED) return getString(R.string.connect_busy)
+        val routes = when (val parsed = XrayProfileService.parseRoutes(routesText)) {
+            is XrayRoutesResult.Invalid -> return parsed.message
+            is XrayRoutesResult.Parsed -> parsed.routes
+        }
+        val container = (application as NetworkPlatformApplication).container
+        // Decrypts both profiles, so it stays off the main thread.
+        val result = withContext(Dispatchers.IO) { container.multiEnginePlan(wireGuardId, xrayId, routes) }
+        return when (result) {
+            is DispatchingPlanResult.Rejected -> result.reason
+            is DispatchingPlanResult.Ready -> {
                 pendingPlan = result.plan
                 startVpnFlow()
                 null
