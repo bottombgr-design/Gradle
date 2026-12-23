@@ -28,7 +28,7 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - name: Build the native WireGuard library (all ABIs)
+      - name: Build the native engines library (arm64-v8a and x86_64)
         run: native/engines/build-android.sh "$PWD/native/engines/build/jniLibs" 
       - uses: gradle/actions/setup-gradle@v5
       - name: Build, unit tests and lint

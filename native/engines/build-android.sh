@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds libnpengines.so (wireguard-go + JNI adapter) for each Android ABI.
 # Needs: Go, and the Android NDK (ANDROID_NDK_HOME or ANDROID_NDK_LATEST_HOME).
-# Usage: build-android.sh [OUT_DIR] [abi ...]   (default: all four ABIs)
+# Usage: build-android.sh [OUT_DIR] [abi ...]
+# Default: arm64-v8a and x86_64 (DECISIONS.md D-027). The 32-bit ABIs still build if named, but are not shipped.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,7 +12,7 @@ NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
 OUT="${1:-$PWD/build/jniLibs}"
 shift || true
 ABIS=("$@")
-[ ${#ABIS[@]} -gt 0 ] || ABIS=(arm64-v8a armeabi-v7a x86_64 x86)
+[ ${#ABIS[@]} -gt 0 ] || ABIS=(arm64-v8a x86_64)
 BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 
 build() { # abi goarch triple [goarm]

@@ -40,7 +40,7 @@ wireguard-go `v0.0.0-20261024220952-b3bc704ef0ee` (MIT). `native/engines/go.sum`
 - Go: handshake and packet exchange both ways, protect called before use, protect failure leaves no socket,
   bad configuration rejected without quoting it, close is idempotent and unblocks readers, queues bounded
   (`go test -race`, CI).
-- Cross-compile for arm64-v8a, armeabi-v7a, x86_64, x86 (CI); JNI and `np_wg_*` symbols exported; load segments 16 KiB aligned.
+- Cross-compile for arm64-v8a and x86_64 (CI; D-027); JNI and `np_wg_*` symbols exported; load segments 16 KiB aligned.
 - On an API 36 emulator through the real JNI layer: see `WireGuardJniTest` and PROJECT_STATUS.md for the latest result.
 
 ## Not done

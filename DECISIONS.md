@@ -169,3 +169,8 @@ Status: Decided (design); core written and unit tested 2026-12-20, not yet run i
 - App rules only choose among traffic that already reaches the tunnel through the routes. They do not pull an app's other traffic in.
 - Tunnel services are shared by the plans of a multi-engine tunnel and are released when the last plan stops, so stopping one engine does not break socket protection for the other.
 - App lookup failure (2026-12-22, found by `MultiEngineTunnelTest` in CI): when app rules exist and the app that owns a TCP or UDP flow cannot be found, the packet is refused and counted (`ownerUnknown`) and the flow is not remembered. Falling back to the destination rule would have put the flow on the wrong engine for its whole life. A retransmission is looked up again. Protocols without ports (ICMP) use the destination rule, because their owner cannot be found.
+
+## D-027: Ship arm64-v8a and x86_64 only (decided by the owner 2026-12-20; applied 2026-12-23)
+Status: Decided. `libnpengines.so` is 34.9 MB per ABI (already built with `-s -w`), so four ABIs cost a lot. The default build now makes arm64-v8a (phones) and x86_64 (emulators and Chromebooks). armeabi-v7a and x86 still build if named on the command line, but are not shipped or tested.
+Consequence: a 32-bit-only device can install the app but has no engine library, so the engines show as unavailable. Android 10 and later 32-bit-only phones exist but are rare.
+Library size by package is printed by `native/engines/size-report.sh` (a CI step, informational). Trimming Go packages comes only after that report shows which ones are linked and unused; nothing is removed on a guess.

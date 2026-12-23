@@ -99,7 +99,7 @@ jobs:
         with:
           go-version: stable
           cache: false
-      - name: Build libnpengines.so for every ABI
+      - name: Build libnpengines.so for the shipped ABIs
         run: native/engines/build-android.sh "$PWD/native-libs"
       - name: Check the libraries
         run: |
@@ -116,6 +116,8 @@ jobs:
               echo "load segment alignment below 16 KiB"; exit 1
             fi
           done
+      - name: Library size by package (informational)
+        run: native/engines/size-report.sh
       - uses: actions/upload-artifact@v4
         with:
           name: libnpengines
