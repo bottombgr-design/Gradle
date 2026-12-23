@@ -21,7 +21,7 @@ build() { # abi goarch triple [goarm]
   env GOOS=android GOARCH="$goarch" ${goarm:+GOARM=$goarm} CGO_ENABLED=1 \
     CC="$BIN/${triple}${API}-clang" \
     go build -trimpath -buildmode=c-shared \
-      -ldflags "-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384" \
+      -ldflags "-s -w -buildid= -extldflags=-Wl,-z,max-page-size=16384,--pack-dyn-relocs=android" \
       -o "$OUT/$abi/libnpengines.so" ./lib
   rm -f "$OUT/$abi/libnpengines.h"   # the generated C header is not shipped
 }
