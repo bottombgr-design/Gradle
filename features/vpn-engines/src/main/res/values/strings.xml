@@ -6,4 +6,8 @@
     <string name="engines_available">Available, not connected</string>
     <string name="engines_no_backend">Cannot connect: no protocol backend is embedded yet</string>
     <string name="engines_licensing">Unavailable: licensing review pending</string>
+    <string name="engines_combined">Run two engines</string>
+    <string name="engines_combined_ready">WireGuard and Xray at the same time</string>
+    <string name="engines_combined_unavailable">Needs both the WireGuard and Xray libraries</string>
+    <string name="engines_combined_open">Set up</string>
 </resources>

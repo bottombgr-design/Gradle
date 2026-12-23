@@ -241,3 +241,7 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `features/xray/src/main/kotlin/org/netplatform/feature/xray/XrayScreen.kt` | 04 | Xray profiles screen | Complete | Built and passed in CI 2026-12-22 (XrayScreenTest, 3) | - |
 | `features/xray/src/main/res/values/strings.xml` | 04 | Xray screen text | Complete | Built and passed in CI 2026-12-22 (XrayScreenTest, 3) | - |
 | `app/src/androidTest/kotlin/org/netplatform/android/XrayScreenTest.kt` | 04 | UI test for the Xray screen | Complete | Built and passed in CI 2026-12-22 (XrayScreenTest, 3) | - |
+| `features/combined/build.gradle.kts` | 05 | Two-engine feature module | In progress | Built in CI only | - |
+| `features/combined/src/main/kotlin/org/netplatform/feature/combined/CombinedScreen.kt` | 05 | Screen to run WireGuard and Xray together | In progress | CombinedScreenTest (2) | - |
+| `features/combined/src/main/res/values/strings.xml` | 05 | Screen text | In progress | Built in CI only | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/CombinedScreenTest.kt` | 05 | UI test for the two-engine screen | In progress | Not yet run | - |

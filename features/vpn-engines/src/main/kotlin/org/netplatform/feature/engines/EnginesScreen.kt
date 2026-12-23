@@ -34,6 +34,9 @@ private val plannedEngines = listOf(
  */
 @Composable
 fun EnginesScreen(engines: List<RegisteredEngine>, onOpen: (engineId: String) -> Unit) {
+    val combinedReady = listOf("wireguard", "xray").all { id ->
+        engines.any { it.descriptor.id.value == id && it.availability == EngineAvailability.Available }
+    }
     val registered = engines.associateBy { it.descriptor.id.value }
     ScreenColumn(stringResource(R.string.engines_title)) {
         plannedEngines.forEach { (id, name) ->
@@ -51,8 +54,20 @@ fun EnginesScreen(engines: List<RegisteredEngine>, onOpen: (engineId: String) ->
                 }
             }
         }
+        ProtocolCard(
+            name = stringResource(R.string.engines_combined),
+            status = stringResource(if (combinedReady) R.string.engines_combined_ready else R.string.engines_combined_unavailable),
+            tone = StatusTone.INACTIVE,
+        ) {
+            OutlinedButton(onClick = { onOpen(COMBINED_ID) }, modifier = Modifier.heightIn(min = MinTouchTarget)) {
+                Text(stringResource(R.string.engines_combined_open))
+            }
+        }
     }
 }
+
+/** The id passed to `onOpen` for the screen that runs two engines at once. */
+const val COMBINED_ID = "combined"
 
 private fun UnavailableReason.messageRes(): Int = when (this) {
     UnavailableReason.NATIVE_BACKEND_NOT_INTEGRATED -> R.string.engines_no_backend

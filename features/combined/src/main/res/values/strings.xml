@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cb_title">Run two engines</string>
+    <string name="cb_intro">WireGuard and Xray run at the same time through one VPN. Traffic for WireGuard\'s allowed addresses goes through WireGuard; traffic for the destinations below goes through Xray. Nothing else enters the tunnel, and a packet is never sent around an engine.</string>
+    <string name="cb_not_ready">Cannot connect: a native library is not available in this version.</string>
+    <string name="cb_ready">Ready to connect</string>
+    <string name="cb_wireguard">WireGuard profile</string>
+    <string name="cb_xray">Xray profile</string>
+    <string name="cb_none_wireguard">No WireGuard profile yet. Import one on the WireGuard screen.</string>
+    <string name="cb_none_xray">No Xray profile yet. Import one on the Xray screen.</string>
+    <string name="cb_loading">Loading</string>
+    <string name="cb_routes">Xray destinations</string>
+    <string name="cb_routes_hint">Addresses or ranges for Xray, such as 198.51.100.0/24. They must not overlap WireGuard\'s allowed addresses at the same size, and wide ranges are refused until the kill switch exists. The two profiles must not need different tunnel addresses.</string>
+    <string name="cb_routes_label">Addresses or ranges</string>
+    <string name="cb_connect">Connect both</string>
+    <string name="cb_pick_both">Choose one profile of each kind to connect.</string>
+    <string name="cb_failed_wireguard">WireGuard has failed. Its traffic is refused, not rerouted. Xray keeps running.</string>
+    <string name="cb_failed_xray">Xray has failed. Its traffic is refused, not rerouted. WireGuard keeps running.</string>
+</resources>
