@@ -12,6 +12,10 @@ OUT="$(mktemp -d)"
 env GOOS=android GOARCH=amd64 CGO_ENABLED=1 CC="$BIN/x86_64-linux-android29-clang" \
   go build -trimpath -buildmode=c-shared -ldflags "-buildid=" -o "$OUT/libnpengines.so" ./lib
 echo "unstripped size: $(du -h "$OUT/libnpengines.so" | cut -f1)"
+echo "--- ELF sections (size in bytes; the truth about what is in the file)"
+"$BIN/llvm-readelf" -SW "$OUT/libnpengines.so" | awk '$2 ~ /^\./ || $3 ~ /^\./ {print}' | head -40
+echo "--- 15 largest single symbols"
+go tool nm -size -sort size "$OUT/libnpengines.so" | head -15
 go tool nm -size -sort size "$OUT/libnpengines.so" | python3 -c '
 import sys, collections
 by_pkg = collections.Counter()
