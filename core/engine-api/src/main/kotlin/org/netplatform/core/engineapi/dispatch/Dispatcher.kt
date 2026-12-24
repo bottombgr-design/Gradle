@@ -67,6 +67,7 @@ class Dispatcher(
     private val clock: () -> Long = System::currentTimeMillis,
     private val bufferSize: Int = DEFAULT_BUFFER_SIZE,
     private val pollMillis: Long = POLL_MILLIS,
+    @Volatile var observer: FlowObserver? = null,
 ) {
     private class Lane(val id: String, val port: IpPacketPort) {
         val failed = AtomicBoolean(false)
@@ -148,29 +149,50 @@ class Dispatcher(
         val now = clock()
         val lane = synchronized(tableLock) {
             table.lookup(key, now)?.let { lanes[it] }
-        } ?: decideNewFlow(key, now) ?: return
+        } ?: decideNewFlow(key, now, buffer, length) ?: return
         if (lane.failed.get()) {
             lane.uplinkFailedRefused.incrementAndGet()
+            observe(key, true, PacketOutcome.ENGINE_FAILED, buffer, length)
             return
         }
-        if (lane.port.send(buffer, length)) lane.uplinkPackets.incrementAndGet() else lane.uplinkRefused.incrementAndGet()
+        if (lane.port.send(buffer, length)) {
+            lane.uplinkPackets.incrementAndGet()
+            observe(key, true, PacketOutcome.FORWARDED, buffer, length)
+        } else {
+            lane.uplinkRefused.incrementAndGet()
+            observe(key, true, PacketOutcome.ENGINE_REFUSED, buffer, length)
+        }
     }
 
-    private fun decideNewFlow(key: FlowKey, now: Long): Lane? {
-        val uid = if (policy.hasAppRules) owners.ownerUid(key) else null
+    /** Monitoring must never affect forwarding: anything the observer throws is swallowed. */
+    private inline fun observe(block: (FlowObserver) -> Unit) {
+        val o = observer ?: return
+        try { block(o) } catch (_: Exception) { }
+    }
+
+    private fun observe(key: FlowKey, uplink: Boolean, outcome: PacketOutcome, buffer: ByteArray, length: Int) =
+        observe { it.onPacket(key, uplink, outcome, buffer, length) }
+
+    private fun decideNewFlow(key: FlowKey, now: Long, buffer: ByteArray, length: Int): Lane? {
+        // The app is looked up when app rules need it, or when monitoring wants to attribute the flow.
+        val uid = if (policy.hasAppRules || observer != null) owners.ownerUid(key) else null
         if (policy.hasAppRules && uid == null && (key.protocol == TCP || key.protocol == UDP)) {
             // The app decides the engine, and the app is not known (yet). Falling back to the
             // destination rule would put the flow on the wrong engine for good, so the packet is
             // refused and the flow is not remembered; a retransmission is looked up again.
             ownerUnknown.incrementAndGet()
+            observe(key, true, PacketOutcome.OWNER_UNKNOWN, buffer, length)
             return null
         }
         val decision = policy.decide(uid, key.destination)
         val lane = (decision as? RouteDecision.ToEngine)?.let { lanes[it.engineId] }
         if (lane == null) {
             noRoute.incrementAndGet()
+            observe { it.onFlowDecided(key, uid, null, false) }
+            observe(key, true, PacketOutcome.NO_ROUTE, buffer, length)
             return null
         }
+        observe { it.onFlowDecided(key, uid, lane.id, (decision as RouteDecision.ToEngine).byApp) }
         // The flow is remembered even if the engine has failed, so it keeps being refused
         // instead of being decided again.
         synchronized(tableLock) { table.put(key, lane.id, now) }
@@ -207,7 +229,11 @@ class Dispatcher(
             return true
         }
         return when (val r = writer.write(buffer, n)) {
-            WriteResult.Written -> { lane.downlinkPackets.incrementAndGet(); true }
+            WriteResult.Written -> {
+                lane.downlinkPackets.incrementAndGet()
+                observe(key.reversed(), false, PacketOutcome.FORWARDED, buffer, n)
+                true
+            }
             is WriteResult.Rejected -> { lane.downlinkInvalid.incrementAndGet(); true }
             is WriteResult.Failed -> { fail(lane, r.error); false }
         }

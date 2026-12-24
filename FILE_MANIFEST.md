@@ -246,3 +246,15 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `features/combined/src/main/res/values/strings.xml` | 05 | Screen text | Complete | Built and passed in CI 2026-12-22 (CombinedScreenTest, 2) | - |
 | `app/src/androidTest/kotlin/org/netplatform/android/CombinedScreenTest.kt` | 05 | UI test for the two-engine screen | Complete | Built and passed in CI 2026-12-22 (CombinedScreenTest, 2) | - |
 | `native/engines/size-report.sh` | 04 | Prints library size by Go package (informational) | In progress | Runs in the native workflow | - |
+| `core/monitoring/build.gradle.kts` | 06 | Monitoring module (pure JVM) | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/main/kotlin/org/netplatform/core/monitoring/Models.kt` | 06 | Records, attribution confidence, retention limits | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/main/kotlin/org/netplatform/core/monitoring/DnsParser.kt` | 06 | Reads plain DNS questions and A/AAAA answers | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/main/kotlin/org/netplatform/core/monitoring/FlowMonitor.kt` | 06 | Bounded flow monitor fed by the dispatcher | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/main/kotlin/org/netplatform/core/monitoring/RecordStore.kt` | 06 | Record store interface and in-memory store with retention | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/main/kotlin/org/netplatform/core/monitoring/RecordExporter.kt` | 06 | CSV export with redaction | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/main/kotlin/org/netplatform/core/monitoring/AppLabeler.kt` | 06 | App label that never overclaims | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/test/kotlin/org/netplatform/core/monitoring/DnsParserTest.kt` | 06 | DNS parser tests | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/test/kotlin/org/netplatform/core/monitoring/FlowMonitorTest.kt` | 06 | Flow monitor tests | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/test/kotlin/org/netplatform/core/monitoring/RecordStoreTest.kt` | 06 | Store, export and label tests | In progress | JVM tests pass locally; CI pending | - |
+| `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/FlowObserver.kt` | 06 | Metadata hook for monitoring | In progress | JVM tests pass locally; CI pending | - |
+| `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/DispatcherObserverTest.kt` | 06 | Observer hook tests | In progress | JVM tests pass locally; CI pending | - |
