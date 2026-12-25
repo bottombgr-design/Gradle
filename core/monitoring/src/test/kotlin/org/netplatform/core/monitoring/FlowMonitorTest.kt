@@ -117,4 +117,28 @@ class FlowMonitorTest {
         val names = FlowRecord::class.java.declaredFields.map { it.name }
         assertTrue(names.none { it.contains("source", true) || it.contains("payload", true) || it.contains("content", true) })
     }
+
+    @Test fun anAppNotFoundAtTheFirstPacketIsLookedUpAgainButOnlyAFewTimes() {
+        var calls = 0
+        var answer: Int? = null
+        val m = FlowMonitor(store, { now }, owners = { calls++; answer }).also { it.setEnabled(true) }
+        val k = Fx.key()
+        m.onFlowDecided(k, null, "wireguard", false)
+        m.onPacket(k, true, PacketOutcome.FORWARDED, buf, 60) // first packet: lookup 1, nothing
+        m.onPacket(k, true, PacketOutcome.FORWARDED, buf, 60) // too soon: no lookup
+        assertEquals(1, calls)
+        now += 300; answer = 10077
+        m.onPacket(k, true, PacketOutcome.FORWARDED, buf, 60)
+        val live = m.liveFlows().single()
+        assertEquals(10077, live.uid); assertEquals(Attribution.CONFIRMED, live.attribution)
+        assertEquals(2, calls)
+        now += 300
+        m.onPacket(k, true, PacketOutcome.FORWARDED, buf, 60) // known now: no more lookups
+        assertEquals(2, calls)
+
+        val never = FlowMonitor(InMemoryRecordStore(), { now }, owners = { calls++; null }).also { it.setEnabled(true) }
+        val before = calls
+        repeat(10) { now += 300; never.onPacket(Fx.key(dst = "8.8.8.8"), true, PacketOutcome.FORWARDED, buf, 60) }
+        assertEquals(3, calls - before) // gives up after MAX_OWNER_RETRIES
+    }
 }

@@ -43,6 +43,7 @@ import org.netplatform.feature.engines.EnginesScreen
 import org.netplatform.feature.rules.RulesScreen
 import org.netplatform.feature.scanner.ScannerScreen
 import org.netplatform.feature.settings.SettingsScreen
+import org.netplatform.feature.traffic.TrafficPanel
 import org.netplatform.feature.traffic.TrafficScreen
 
 @Composable
@@ -62,6 +63,7 @@ fun NetworkPlatformApp(
     onConnectXray: suspend (String, String) -> String?,
     failedEngines: Set<String>,
     onConnectCombined: suspend (String, String, String) -> String?,
+    traffic: TrafficPanel,
 ) {
     val screenStates = rememberSaveableStateHolder()
     BackHandler(enabled = current.back() != null) { current.back()?.let(onNavigate) }
@@ -110,7 +112,7 @@ fun NetworkPlatformApp(
                     Destination.SCANNER -> ScannerScreen()
                     Destination.APPLICATIONS -> ApplicationsScreen()
                     Destination.MORE -> MoreScreen(onNavigate)
-                    Destination.TRAFFIC -> TrafficScreen()
+                    Destination.TRAFFIC -> TrafficScreen(traffic)
                     Destination.RULES -> RulesScreen()
                     Destination.SETTINGS -> SettingsScreen(themeMode, onSelectTheme)
                 }

@@ -20,6 +20,7 @@ dependencies {
     api(project(":core:common"))
     api(project(":core:tun"))
     api(project(":core:engine-api"))
+    api(project(":core:monitoring"))
     api(project(":core:network-state"))
     api(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.core.ktx)

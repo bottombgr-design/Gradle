@@ -12,4 +12,14 @@
     <string name="nav_back_to_more">Back to More</string>
     <string name="connect_busy">The VPN is already running or changing state. Disconnect first.</string>
     <string name="nav_back_to_engines">Back to Engines</string>
+    <string name="tc_flow_title">%1$s → %2$s:%3$d</string>
+    <string name="tc_flow_detail">%1$s · %2$s · sent %3$s · received %4$s</string>
+    <string name="tc_no_engine">no engine</string>
+    <string name="tc_group_detail">%1$d connections · %2$s</string>
+    <string name="tc_dns_detail">%1$s asked for %2$s records</string>
+    <string name="tc_result_forwarded">handed to the engine</string>
+    <string name="tc_result_partial">some packets refused</string>
+    <string name="tc_result_no_route">refused: no rule routes it</string>
+    <string name="tc_result_engine_failed">refused: its engine failed</string>
+    <string name="tc_result_owner_unknown">refused: app could not be identified</string>
 </resources>

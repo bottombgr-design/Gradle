@@ -183,6 +183,8 @@ class NetworkPlatformVpnService : VpnService() {
                         onLaneFailure = { id, _ -> main.post { if (session === active) laneFailed(id, total) } },
                     )
                     dispatcher = newDispatcher
+                    // Metadata only; see MonitorRuntime. A disabled monitor ignores every call.
+                    newDispatcher.observer = MonitorRuntime.monitor
                     newDispatcher.start()
                     VpnRuntime.dispatch(VpnEvent.Established)
                 }
@@ -216,6 +218,13 @@ class NetworkPlatformVpnService : VpnService() {
             observer.underlyingNetwork.collect { network ->
                 // An empty array means "no underlying network"; null would mean "system default".
                 setUnderlyingNetworks(network?.let { arrayOf(it) } ?: emptyArray())
+            }
+        }
+        newScope.launch {
+            // Move quiet flows into the store. Does nothing while monitoring is off.
+            while (true) {
+                delay(MONITOR_SWEEP_MILLIS)
+                try { MonitorRuntime.monitor?.sweep() } catch (e: RuntimeException) { Log.w(TAG, "monitor sweep failed") }
             }
         }
         newScope.launch {
@@ -253,6 +262,7 @@ class NetworkPlatformVpnService : VpnService() {
         pump = null
         dispatcher?.stop()
         dispatcher = null
+        try { MonitorRuntime.monitor?.flush() } catch (e: RuntimeException) { Log.w(TAG, "monitor flush failed") }
         failedLanes.clear()
         VpnRuntime.publishFailedEngines(emptySet())
         networks?.stop()
@@ -289,5 +299,6 @@ class NetworkPlatformVpnService : VpnService() {
         const val ACTION_START = "org.netplatform.android.action.START_TUNNEL"
         const val ACTION_STOP = "org.netplatform.android.action.STOP_TUNNEL"
         private const val COUNTER_INTERVAL_MILLIS = 1_000L
+        private const val MONITOR_SWEEP_MILLIS = 10_000L
     }
 }

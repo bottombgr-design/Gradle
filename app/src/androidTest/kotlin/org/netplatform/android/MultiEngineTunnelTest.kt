@@ -34,6 +34,10 @@ import org.netplatform.core.common.VpnState
 import org.netplatform.core.engineapi.EngineLog
 import org.netplatform.core.engineapi.dispatch.AppRule
 import org.netplatform.core.vpnservice.AndroidFlowOwnerResolver
+import org.netplatform.core.monitoring.Attribution
+import org.netplatform.core.monitoring.FlowMonitor
+import org.netplatform.core.monitoring.InMemoryRecordStore
+import org.netplatform.core.vpnservice.MonitorRuntime
 import org.netplatform.core.vpnservice.DispatchingPlanResult
 import org.netplatform.core.vpnservice.DispatchingTunnelPlan
 import org.netplatform.core.vpnservice.EngineTunnelRegistry
@@ -297,5 +301,38 @@ class MultiEngineTunnelTest {
             assertTrue("this app's traffic did not reach the WireGuard server", seen)
         }
         assertEquals(emptySet<String>(), VpnRuntime.failedEngines.value)
+    }
+
+    @Test(timeout = 120_000)
+    fun monitorSeesWhichAppUsedWhichEngineWithoutChangingForwarding() {
+        val store = InMemoryRecordStore()
+        val monitor = FlowMonitor(store, owners = AndroidFlowOwnerResolver(context)).also { it.setEnabled(true) }
+        val previous = MonitorRuntime.monitor
+        MonitorRuntime.monitor = monitor
+        try {
+            connect()
+            waitFor(VpnState.RUNNING)
+            // Forwarding is proven the usual way (an unconnected socket, as in the first test).
+            DatagramSocket().use { assertEquals("re:watched", wireGuardRoundTrip(it, "watched")) }
+            // A connected socket lets the system name the app that owns the flow. Only the monitor is
+            // checked here: it must see this app's flow, whatever the server makes of it.
+            DatagramSocket().use { socket ->
+                socket.connect(InetAddress.getByName("10.9.0.2"), 9)
+                val out = "monitored".toByteArray()
+                repeat(5) { socket.send(DatagramPacket(out, out.size)); Thread.sleep(200) }
+            }
+            waitUntil("the flow to be observed") { monitor.liveFlows().any { it.destination == "10.9.0.2" } }
+            val flows = monitor.liveFlows().filter { it.destination == "10.9.0.2" }
+            assertTrue(
+                "no confirmed flow of this app on the wireguard engine; flows=$flows",
+                flows.any { it.uid == Process.myUid() && it.attribution == Attribution.CONFIRMED && it.engineId == "wireguard" && it.bytesUp > 0 },
+            )
+            monitor.flush()
+            val record = store.flows(10).first { it.destination == "10.9.0.2" }
+            assertEquals(9, record.destinationPort)
+            assertEquals(17, record.protocol)
+        } finally {
+            MonitorRuntime.monitor = previous
+        }
     }
 }

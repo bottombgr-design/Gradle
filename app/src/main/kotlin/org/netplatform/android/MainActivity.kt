@@ -112,6 +112,7 @@ class MainActivity : ComponentActivity() {
                             onConnectXray = ::connectXray,
                             failedEngines = failedEngines,
                             onConnectCombined = ::connectCombined,
+                            traffic = (application as NetworkPlatformApplication).container.trafficController,
                         )
                     }
                 }

@@ -258,3 +258,12 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `core/monitoring/src/test/kotlin/org/netplatform/core/monitoring/RecordStoreTest.kt` | 06 | Store, export and label tests | In progress | JVM tests pass locally; CI pending | - |
 | `core/engine-api/src/main/kotlin/org/netplatform/core/engineapi/dispatch/FlowObserver.kt` | 06 | Metadata hook for monitoring | In progress | JVM tests pass locally; CI pending | - |
 | `core/engine-api/src/test/kotlin/org/netplatform/core/engineapi/dispatch/DispatcherObserverTest.kt` | 06 | Observer hook tests | In progress | JVM tests pass locally; CI pending | - |
+| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/MonitorRuntime.kt` | 06 | Hands the monitor to the service | In progress | Written 2026-12-25; CI pending | - |
+| `data/traffic-store/build.gradle.kts` | 06 | Traffic store module | In progress | Written 2026-12-25; CI pending | - |
+| `data/traffic-store/src/main/kotlin/org/netplatform/data/trafficstore/SqliteRecordStore.kt` | 06 | SQLite record store with bounded write queue | In progress | Written 2026-12-25; CI pending | - |
+| `features/traffic/src/main/kotlin/org/netplatform/feature/traffic/TrafficPanel.kt` | 06 | What the traffic screen needs | In progress | Written 2026-12-25; CI pending | - |
+| `features/traffic/src/main/kotlin/org/netplatform/feature/traffic/TrafficTags.kt` | 06 | Test tags | In progress | Written 2026-12-25; CI pending | - |
+| `features/traffic/src/main/kotlin/org/netplatform/feature/traffic/TrafficScreen.kt` | 06 | Traffic screen with controls | In progress | Written 2026-12-25; CI pending | - |
+| `app/src/main/kotlin/org/netplatform/android/app/TrafficController.kt` | 06 | Connects monitor, store and settings to the screen | In progress | Written 2026-12-25; CI pending | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/SqliteRecordStoreTest.kt` | 06 | Store tests on device | In progress | Written 2026-12-25; CI pending | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/TrafficScreenTest.kt` | 06 | Traffic screen tests | In progress | Written 2026-12-25; CI pending | - |

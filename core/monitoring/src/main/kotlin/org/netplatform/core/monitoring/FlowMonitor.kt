@@ -4,6 +4,7 @@ import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicLong
 import org.netplatform.core.engineapi.dispatch.FlowKey
 import org.netplatform.core.engineapi.dispatch.FlowObserver
+import org.netplatform.core.engineapi.dispatch.FlowOwnerResolver
 import org.netplatform.core.engineapi.dispatch.PacketOutcome
 
 data class LiveFlow(
@@ -43,6 +44,11 @@ class FlowMonitor(
     private val store: RecordStore,
     private val clock: () -> Long = System::currentTimeMillis,
     private val idleMillis: Long = DEFAULT_IDLE_MILLIS,
+    /**
+     * Asked again for flows whose app was not found at their first packet (the system may not know a
+     * new socket yet). At most [MAX_OWNER_RETRIES] more tries per flow, at least [OWNER_RETRY_MILLIS] apart.
+     */
+    private val owners: FlowOwnerResolver? = null,
 ) : FlowObserver {
     private class Active(
         val protocol: Int, val destination: InetAddress, val port: Int,
@@ -56,6 +62,8 @@ class FlowMonitor(
         var forwarded = 0L
         var refused = 0L
         var lastRefusal: PacketOutcome? = null
+        var ownerTries = 0
+        var lastOwnerTry = 0L
     }
 
     private val lock = Any()
@@ -127,11 +135,20 @@ class FlowMonitor(
         synchronized(lock) {
             val a = active.getOrPut(key) { newActive(key) }
             a.lastSeen = now
+            if (uplink && a.uid == null) retryOwner(key, a, now)
             if (uplink) { a.bytesUp += length; a.packetsUp++ } else { a.bytesDown += length; a.packetsDown++ }
             if (outcome == PacketOutcome.FORWARDED) a.forwarded++ else { a.refused++; a.lastRefusal = outcome }
             trim()
             if (level.parseDns && key.protocol == UDP && key.destinationPort == DNS_PORT) readDns(uplink, packet, length, a, now)
         }
+    }
+
+    private fun retryOwner(key: FlowKey, a: Active, now: Long) {
+        val resolver = owners ?: return
+        if (a.ownerTries >= MAX_OWNER_RETRIES || now - a.lastOwnerTry < OWNER_RETRY_MILLIS) return
+        a.ownerTries++
+        a.lastOwnerTry = now
+        a.uid = try { resolver.ownerUid(key) } catch (_: RuntimeException) { null }
     }
 
     private fun readDns(uplink: Boolean, packet: ByteArray, length: Int, a: Active, now: Long) {
@@ -191,6 +208,8 @@ class FlowMonitor(
         private const val UDP = 17
         private const val DNS_PORT = 53
         const val DEFAULT_IDLE_MILLIS = 30_000L
+        const val MAX_OWNER_RETRIES = 3
+        const val OWNER_RETRY_MILLIS = 200L
         private const val MAX_NAMES = 2048
         private const val NAME_TTL_MILLIS = 10L * 60 * 1000
     }

@@ -22,6 +22,8 @@ android {
 
 dependencies {
     implementation(project(":design-system:components"))
+    api(project(":core:monitoring"))
+    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
 }
