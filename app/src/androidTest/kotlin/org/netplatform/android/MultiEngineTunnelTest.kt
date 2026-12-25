@@ -306,7 +306,7 @@ class MultiEngineTunnelTest {
     @Test(timeout = 120_000)
     fun monitorSeesWhichAppUsedWhichEngineWithoutChangingForwarding() {
         val store = InMemoryRecordStore()
-        val monitor = FlowMonitor(store).also { it.setEnabled(true) }
+        val monitor = FlowMonitor(store, owners = AndroidFlowOwnerResolver(context)).also { it.setEnabled(true) }
         val previous = MonitorRuntime.monitor
         MonitorRuntime.monitor = monitor
         try {

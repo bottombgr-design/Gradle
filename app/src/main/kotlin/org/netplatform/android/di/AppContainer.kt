@@ -151,7 +151,7 @@ class AppContainer(context: Context) {
     /** Traffic metadata, kept on this device only. Recording stays off until the person turns it on. */
     val trafficStore: SqliteRecordStore by lazy { SqliteRecordStore(appContext) }
 
-    val flowMonitor: FlowMonitor by lazy { FlowMonitor(trafficStore) }
+    val flowMonitor: FlowMonitor by lazy { FlowMonitor(trafficStore, owners = AndroidFlowOwnerResolver(appContext)) }
 
     val trafficController: TrafficController by lazy {
         TrafficController(appContext, flowMonitor, trafficStore, appContext.settingsDataStore, CoroutineScope(SupervisorJob() + Dispatchers.Default))
