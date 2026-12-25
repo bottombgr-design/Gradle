@@ -29,15 +29,18 @@ class SqliteRecordStoreTest {
 
     @After fun close() { context.deleteDatabase(name) }
 
+    // Records are relative to the real clock: the store's own retention (7 days) removes older ones.
+    private val now = System.currentTimeMillis()
+
     private fun flow(end: Long, uid: Int? = 10001, host: String? = null) =
         FlowRecord(17, "10.9.0.2", 9, uid, if (uid == null) Attribution.UNKNOWN else Attribution.CONFIRMED, host, end - 5, end, 100, 200, 2, 3, "wireguard", RuleKind.DESTINATION, FlowResult.FORWARDED)
 
     @Test fun storesAndReadsBackRecordsNewestFirst() {
-        store.addFlow(flow(1_000, host = "example.org")); store.addFlow(flow(2_000, uid = null))
-        store.addDns(DnsRecord(1_500, 10001, Attribution.CONFIRMED, "example.org", 1))
+        store.addFlow(flow(now - 2_000, host = "example.org")); store.addFlow(flow(now - 1_000, uid = null))
+        store.addDns(DnsRecord(now - 1_500, 10001, Attribution.CONFIRMED, "example.org", 1))
         assertTrue(store.awaitIdle())
         val flows = store.flows(10)
-        assertEquals(listOf(2_000L, 1_000L), flows.map { it.endMillis })
+        assertEquals(listOf(now - 1_000, now - 2_000), flows.map { it.endMillis })
         assertEquals(null, flows[0].uid); assertEquals(Attribution.UNKNOWN, flows[0].attribution)
         assertEquals("example.org", flows[1].hostname); assertEquals(RuleKind.DESTINATION, flows[1].rule)
         assertEquals(200L, flows[1].bytesDown)
@@ -47,15 +50,15 @@ class SqliteRecordStoreTest {
 
     @Test fun retentionAndDeletionWork() {
         val day = 24L * 3600 * 1000
-        store.addFlow(flow(1 * day)); store.addFlow(flow(9 * day)); store.addFlow(flow(10 * day, uid = 10002))
-        store.addDns(DnsRecord(1 * day, 10001, Attribution.CONFIRMED, "old.example", 1))
+        store.addFlow(flow(now - 8 * day)); store.addFlow(flow(now - day)); store.addFlow(flow(now, uid = 10002))
+        store.addDns(DnsRecord(now - 8 * day, 10001, Attribution.CONFIRMED, "old.example", 1))
         assertTrue(store.awaitIdle())
-        store.applyRetention(10 * day, RetentionPolicy(maxAgeMillis = 7 * day))
+        store.applyRetention(now, RetentionPolicy(maxAgeMillis = 7 * day))
         assertEquals(2, store.flowCount()); assertEquals(0, store.dnsCount())
         store.deleteForUid(10002); assertEquals(1, store.flowCount())
-        repeat(150) { store.addFlow(flow(10 * day + it)) }
+        repeat(150) { store.addFlow(flow(now - it)) }
         assertTrue(store.awaitIdle())
-        store.applyRetention(10 * day, RetentionPolicy(maxFlowRecords = 100))
+        store.applyRetention(now, RetentionPolicy(maxFlowRecords = 100))
         assertEquals(100, store.flowCount())
         store.deleteAll()
         assertEquals(0, store.flowCount()); assertEquals(0, store.dnsCount())

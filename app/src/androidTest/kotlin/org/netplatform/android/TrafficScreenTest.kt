@@ -56,7 +56,7 @@ class TrafficScreenTest {
 
     @Test fun storedRecordsShowTheirConfidenceAndDeleteRemovesThem() {
         container.trafficStore.addFlow(
-            FlowRecord(17, "203.0.113.7", 9, null, Attribution.UNKNOWN, null, 1, 2, 10, 20, 1, 1, "wireguard", RuleKind.DESTINATION, FlowResult.FORWARDED),
+            FlowRecord(17, "203.0.113.7", 9, null, Attribution.UNKNOWN, null, System.currentTimeMillis() - 5, System.currentTimeMillis(), 10, 20, 1, 1, "wireguard", RuleKind.DESTINATION, FlowResult.FORWARDED),
         )
         container.trafficStore.awaitIdle()
         container.trafficController.setEnabled(true)

@@ -322,7 +322,7 @@ class MultiEngineTunnelTest {
                     val p = serverReceive(1_000)
                     if (p != null && p.size > 28 && String(p, 28, p.size - 28) == "monitored") { seen = true; break }
                 }
-                assertTrue("forwarding must still work while monitored", seen)
+                assertTrue("forwarding must still work while monitored; wg stats=${wgBackend.statistics()}; monitor=${monitor.stats()} live=${monitor.liveFlows()}; status=${VpnRuntime.status.value}; wg log: ${wgLog.exportText()}", seen)
             }
             waitUntil("the flow to be observed") { monitor.liveFlows().any { it.destination == "10.9.0.2" } }
             val live = monitor.liveFlows().first { it.destination == "10.9.0.2" }
