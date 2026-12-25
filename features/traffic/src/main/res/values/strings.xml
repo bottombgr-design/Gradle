@@ -13,7 +13,7 @@
     <string name="traffic_state_waiting">Recording is on, but no tunnel is sending data</string>
     <string name="traffic_empty">No traffic records</string>
     <string name="traffic_empty_off">Turn recording on to start. Nothing is recorded while it is off.</string>
-    <string name="traffic_empty_on">Records appear while a two-engine tunnel is running. Traffic through a single engine is not recorded yet.</string>
+    <string name="traffic_empty_on">Records appear while an engine tunnel is running. Turn recording on before you connect: a tunnel that is already running is not recorded until it is reconnected.</string>
     <string name="traffic_more_hidden">%1$d more not shown. Export to see all.</string>
     <string name="traffic_conf_confirmed">App confirmed by Android</string>
     <string name="traffic_conf_best_effort">App is a best guess</string>

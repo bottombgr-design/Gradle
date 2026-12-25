@@ -28,7 +28,11 @@ import org.netplatform.android.engine.WireGuardTunnelPlan
 import org.netplatform.core.common.VpnFailure
 import org.netplatform.core.common.VpnState
 import org.netplatform.core.engineapi.EngineLog
+import org.netplatform.core.monitoring.FlowMonitor
+import org.netplatform.core.monitoring.InMemoryRecordStore
 import org.netplatform.core.vpnservice.EngineTunnelRegistry
+import org.netplatform.core.vpnservice.MonitorRuntime
+import org.netplatform.core.vpnservice.SingleLanePolicy
 import org.netplatform.core.vpnservice.VpnLauncher
 import org.netplatform.core.vpnservice.VpnRuntime
 import org.netplatform.engines.wireguard.BridgeResult
@@ -239,6 +243,26 @@ class WireGuardTunnelTest {
         assertTrue("a handshake must be recorded", (stats.lastHandshakeAtMillis ?: 0L) > 0L)
         assertEquals(null, VpnRuntime.status.value.failure)
         assertTrue("the log must not contain the private key", !log.exportText().contains(b64(clientKeys.priv)))
+    }
+
+    @Test
+    fun aSingleEngineTunnelIsMonitoredWhenMonitoringIsOnAndStillForwards() {
+        val monitor = FlowMonitor(InMemoryRecordStore()).also { it.setEnabled(true) }
+        val previous = MonitorRuntime.monitor
+        MonitorRuntime.monitor = monitor
+        try {
+            connect(profile("127.0.0.1:${server!!.port}"))
+            waitFor(VpnState.RUNNING)
+            DatagramSocket().use { assertEquals("re:seen", String(roundTrip(it, "seen"))) }
+            val flows = monitor.liveFlows()
+            assertTrue(
+                "a flow on the engine with traffic both ways; flows=$flows",
+                flows.any { it.engineId == SingleLanePolicy.LANE_ID && it.bytesUp > 0 && it.bytesDown > 0 },
+            )
+            assertEquals(null, VpnRuntime.status.value.failure)
+        } finally {
+            MonitorRuntime.monitor = previous
+        }
     }
 
     @Test

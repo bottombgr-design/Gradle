@@ -145,6 +145,7 @@ class NetworkPlatformVpnService : VpnService() {
     /** The tunnel stays in STARTING until the engine is running. Packets are dropped meanwhile. */
     private fun startEngine(requested: EngineTunnelPlan, active: TunSession) {
         plan = requested
+        val routes = requested.tunConfig.routes
         val services = object : TunnelServices {
             override fun protect(fd: Int): Boolean = this@NetworkPlatformVpnService.protect(fd)
 
@@ -169,6 +170,22 @@ class NetworkPlatformVpnService : VpnService() {
             }
             when (result) {
                 is EngineStartResult.Started -> {
+                    // With monitoring on, a one-engine tunnel runs through the dispatcher so its flows
+                    // can be seen. Otherwise (or if no policy can be built) the plain pump is used.
+                    val monitor = MonitorRuntime.monitor
+                    val policy = if (monitor?.stats()?.enabled == true) SingleLanePolicy.forRoutes(routes) else null
+                    if (policy != null) {
+                        val total = 1
+                        val newDispatcher = Dispatcher(
+                            mapOf(SingleLanePolicy.LANE_ID to result.port), active.output, policy, AndroidFlowOwnerResolver(this@NetworkPlatformVpnService),
+                            onLaneFailure = { id, _ -> main.post { if (session === active) laneFailed(id, total) } },
+                        )
+                        dispatcher = newDispatcher
+                        newDispatcher.observer = monitor
+                        newDispatcher.start()
+                        VpnRuntime.dispatch(VpnEvent.Established)
+                        return@launch
+                    }
                     val newPump = EnginePump(result.port, active.output, {
                         main.post { if (session === active) fail(VpnFailure.ENGINE_STOPPED_UNEXPECTEDLY) }
                     })
