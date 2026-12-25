@@ -254,6 +254,9 @@ class WireGuardTunnelTest {
             connect(profile("127.0.0.1:${server!!.port}"))
             waitFor(VpnState.RUNNING)
             DatagramSocket().use { assertEquals("re:seen", String(roundTrip(it, "seen"))) }
+            // The reply reaches the app a moment before the monitor is told about it.
+            val deadline = System.currentTimeMillis() + 5_000
+            while (monitor.liveFlows().none { it.bytesDown > 0 } && System.currentTimeMillis() < deadline) Thread.sleep(25)
             val flows = monitor.liveFlows()
             assertTrue(
                 "a flow on the engine with traffic both ways; flows=$flows",
