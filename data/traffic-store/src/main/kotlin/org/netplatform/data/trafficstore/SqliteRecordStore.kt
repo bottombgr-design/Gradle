@@ -74,9 +74,11 @@ class SqliteRecordStore(context: Context, name: String = "traffic-metadata.db") 
         ensureWriter()
     }
 
-    private fun ensureWriter() = synchronized(writerLock) {
-        if (writer?.isAlive == true) return
-        writer = Thread({ writeLoop() }, "traffic-store-writer").apply { isDaemon = true; start() }
+    private fun ensureWriter() {
+        synchronized(writerLock) {
+            if (writer?.isAlive == true) return
+            writer = Thread({ writeLoop() }, "traffic-store-writer").apply { isDaemon = true; start() }
+        }
     }
 
     private fun writeLoop() {

@@ -64,6 +64,8 @@ fun TrafficScreen(panel: TrafficPanel) {
     var confirmDelete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val exportSubject = stringResource(R.string.traffic_export_subject)
+    val exportChooser = stringResource(R.string.traffic_export_chooser)
 
     LaunchedEffect(enabled) {
         while (true) {
@@ -77,9 +79,9 @@ fun TrafficScreen(panel: TrafficPanel) {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
-            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.traffic_export_subject))
+            putExtra(Intent.EXTRA_SUBJECT, exportSubject)
         }
-        context.startActivity(Intent.createChooser(send, context.getString(R.string.traffic_export_chooser)))
+        context.startActivity(Intent.createChooser(send, exportChooser))
     }
 
     ScreenColumn(stringResource(R.string.traffic_title)) {
