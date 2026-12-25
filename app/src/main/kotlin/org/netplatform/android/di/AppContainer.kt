@@ -34,6 +34,12 @@ import org.netplatform.engines.wireguard.WireGuardNativeBackend
 import org.netplatform.engines.wireguard.WireGuardProfileService
 import org.netplatform.engines.wireguard.WireGuardProfileStore
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import org.netplatform.android.app.TrafficController
+import org.netplatform.core.monitoring.FlowMonitor
+import org.netplatform.data.trafficstore.SqliteRecordStore
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
@@ -141,6 +147,15 @@ class AppContainer(context: Context) {
     }
 
     val wireGuardProfileService: WireGuardProfileService by lazy { WireGuardProfileService(wireGuardProfiles) }
+
+    /** Traffic metadata, kept on this device only. Recording stays off until the person turns it on. */
+    val trafficStore: SqliteRecordStore by lazy { SqliteRecordStore(appContext) }
+
+    val flowMonitor: FlowMonitor by lazy { FlowMonitor(trafficStore) }
+
+    val trafficController: TrafficController by lazy {
+        TrafficController(appContext, flowMonitor, trafficStore, appContext.settingsDataStore, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    }
 
     val networkObserver: NetworkStateObserver by lazy { NetworkStateObserver.getInstance(appContext) }
 
