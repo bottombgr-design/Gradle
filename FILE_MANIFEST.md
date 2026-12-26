@@ -267,3 +267,5 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `app/src/main/kotlin/org/netplatform/android/app/TrafficController.kt` | 06 | Connects monitor, store and settings to the screen | In progress | Written 2026-12-25; CI pending | - |
 | `app/src/androidTest/kotlin/org/netplatform/android/SqliteRecordStoreTest.kt` | 06 | Store tests on device | In progress | Written 2026-12-25; CI pending | - |
 | `app/src/androidTest/kotlin/org/netplatform/android/TrafficScreenTest.kt` | 06 | Traffic screen tests | In progress | Written 2026-12-25; CI pending | - |
+| `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/SingleLanePolicy.kt` | 06 | Policy that runs a one-engine tunnel through the dispatcher | In progress | JVM test pass locally; CI pending | - |
+| `core/vpn-service/src/test/kotlin/org/netplatform/core/vpnservice/SingleLanePolicyTest.kt` | 06 | Single-lane policy tests | In progress | pass locally; CI pending | - |
