@@ -269,3 +269,11 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `app/src/androidTest/kotlin/org/netplatform/android/TrafficScreenTest.kt` | 06 | Traffic screen tests | In progress | Written 2026-12-25; CI pending | - |
 | `core/vpn-service/src/main/kotlin/org/netplatform/core/vpnservice/SingleLanePolicy.kt` | 06 | Policy that runs a one-engine tunnel through the dispatcher | In progress | JVM test pass locally; CI pending | - |
 | `core/vpn-service/src/test/kotlin/org/netplatform/core/vpnservice/SingleLanePolicyTest.kt` | 06 | Single-lane policy tests | In progress | pass locally; CI pending | - |
+| `engines/local/build.gradle.kts` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
+| `engines/local/src/main/kotlin/org/netplatform/engines/local/UdpPacketCodec.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
+| `engines/local/src/main/kotlin/org/netplatform/engines/local/UdpLocalForwarder.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
+| `engines/local/src/test/kotlin/org/netplatform/engines/local/UdpLocalForwarderTest.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
+| `app/src/main/kotlin/org/netplatform/android/engine/LocalMonitorTunnelPlan.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
+| `features/local/build.gradle.kts` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
+| `features/local/src/main/kotlin/org/netplatform/feature/local/LocalMonitorScreen.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
+| `app/src/androidTest/kotlin/org/netplatform/android/LocalMonitorTunnelTest.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |

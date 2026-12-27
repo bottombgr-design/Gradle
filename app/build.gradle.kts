@@ -45,6 +45,8 @@ dependencies {
     implementation(project(":design-system:components"))
     implementation(project(":data:encrypted-config"))
     implementation(project(":data:traffic-store"))
+    implementation(project(":engines:local"))
+    implementation(project(":features:local"))
     implementation(project(":core:monitoring"))
     implementation(project(":engines:wireguard"))
     implementation(project(":engines:xray"))

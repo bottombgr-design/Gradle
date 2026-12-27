@@ -31,6 +31,8 @@ import org.netplatform.feature.wireguard.WireGuardScreen
 import org.netplatform.feature.xray.XrayScreen
 import org.netplatform.feature.combined.CombinedScreen
 import org.netplatform.feature.engines.COMBINED_ID
+import org.netplatform.feature.engines.LOCAL_ID
+import org.netplatform.feature.local.LocalMonitorScreen
 import org.netplatform.engines.xray.XrayProfileService
 import org.netplatform.designsystem.components.R as ComponentsR
 import org.netplatform.designsystem.components.ScreenColumn
@@ -63,6 +65,7 @@ fun NetworkPlatformApp(
     onConnectXray: suspend (String, String) -> String?,
     failedEngines: Set<String>,
     onConnectCombined: suspend (String, String, String) -> String?,
+    onConnectLocal: suspend (String) -> String?,
     traffic: TrafficPanel,
 ) {
     val screenStates = rememberSaveableStateHolder()
@@ -87,6 +90,7 @@ fun NetworkPlatformApp(
                         if (id == "wireguard") onNavigate(Destination.WIREGUARD)
                         if (id == "xray") onNavigate(Destination.XRAY)
                         if (id == COMBINED_ID) onNavigate(Destination.COMBINED)
+                        if (id == LOCAL_ID) onNavigate(Destination.LOCAL)
                     }
                     Destination.WIREGUARD -> WireGuardScreen(
                         service = wireGuard,
@@ -109,6 +113,7 @@ fun NetworkPlatformApp(
                         failedEngines = failedEngines,
                         onConnect = onConnectCombined,
                     )
+                    Destination.LOCAL -> LocalMonitorScreen(onStart = onConnectLocal)
                     Destination.SCANNER -> ScannerScreen()
                     Destination.APPLICATIONS -> ApplicationsScreen()
                     Destination.MORE -> MoreScreen(onNavigate)

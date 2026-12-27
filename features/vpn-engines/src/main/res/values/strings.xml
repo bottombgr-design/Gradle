@@ -10,4 +10,7 @@
     <string name="engines_combined_ready">WireGuard and Xray at the same time</string>
     <string name="engines_combined_unavailable">Needs both the WireGuard and Xray libraries</string>
     <string name="engines_combined_open">Set up</string>
+    <string name="engines_local">Local monitor</string>
+    <string name="engines_local_note">No remote gateway. Traffic leaves this device directly and is not protected.</string>
+    <string name="engines_local_open">Set up</string>
 </resources>

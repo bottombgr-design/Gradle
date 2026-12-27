@@ -112,6 +112,7 @@ class MainActivity : ComponentActivity() {
                             onConnectXray = ::connectXray,
                             failedEngines = failedEngines,
                             onConnectCombined = ::connectCombined,
+                            onConnectLocal = ::connectLocal,
                             traffic = (application as NetworkPlatformApplication).container.trafficController,
                         )
                     }
@@ -190,6 +191,24 @@ class MainActivity : ComponentActivity() {
         // Decrypts both profiles, so it stays off the main thread.
         val result = withContext(Dispatchers.IO) { container.multiEnginePlan(wireGuardId, xrayId, routes) }
         return when (result) {
+            is DispatchingPlanResult.Rejected -> result.reason
+            is DispatchingPlanResult.Ready -> {
+                pendingPlan = result.plan
+                startVpnFlow()
+                null
+            }
+        }
+    }
+
+    private suspend fun connectLocal(routesText: String): String? {
+        val state = VpnRuntime.status.value.state
+        if (state != VpnState.STOPPED && state != VpnState.FAILED) return getString(R.string.connect_busy)
+        val routes = when (val parsed = XrayProfileService.parseRoutes(routesText)) {
+            is XrayRoutesResult.Invalid -> return parsed.message
+            is XrayRoutesResult.Parsed -> parsed.routes
+        }
+        val container = (application as NetworkPlatformApplication).container
+        return when (val result = container.localMonitorPlan(routes)) {
             is DispatchingPlanResult.Rejected -> result.reason
             is DispatchingPlanResult.Ready -> {
                 pendingPlan = result.plan

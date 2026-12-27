@@ -15,7 +15,7 @@ None.
 Phases 03, 04 and 05 are built and CI-verified as far as an emulator and in-process servers allow (see the phase lines above). What stops them being marked Complete: a run against a real remote server for WireGuard and Xray, and a physical device. The library size is being reduced (D-027). Phase 06 (local monitoring) is in progress.
 
 ## Next file to create
-Phase 06 slice 3 written 2026-12-25 (CI pending): single-engine tunnels run through the dispatcher when monitoring is on at connect time. After CI: the connected-UDP-socket question in D-028, then the Local Monitor forwarder.
+Phase 06 slice 4 written 2026-12-27 (CI pending): the Local Monitor forwarder, UDP only (`:engines:local`, `LocalMonitorTunnelPlan`, `features:local` screen under Engines, `LocalMonitorTunnelTest`). TCP is not forwarded and is dropped; routes must stay narrow until Phase 08. Slice 3 (single-engine tunnels through the dispatcher) is merged. Still open: TCP forwarding, Background Statistics mode, the connected-UDP-socket question in D-028.
 
 ## Build status
 The project lives at the repository root (it was first uploaded under `phase-03/`, which kept CI from running). CI on GitHub (2026-12-15) built the debug APK and test APK, ran the JVM unit tests and lint, and ran the instrumented tests on an API 36 emulator: all passed after the foreground-service-type fix. `VpnServiceTest` first ran for real after two test and service fixes (below): the earlier green run had skipped its main test.
