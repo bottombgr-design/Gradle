@@ -67,10 +67,10 @@ class LocalMonitorTunnelTest {
 
     @Test(timeout = 120_000)
     fun udpIsCapturedRelayedByAProtectedSocketAndMonitoredWithoutAnyRemoteGateway() {
-        // The emulator's own DNS service. It is not an address of this device, so traffic to it goes
-        // through the tunnel. Whether it answers depends on the host's network, so a reply is not required.
-        val dns = InetAddress.getByName("10.0.2.3")
-        val plan = (LocalMonitorTunnelPlan.create(listOf(IpPrefix("10.0.2.3", 32))) as DispatchingPlanResult.Ready).plan
+        // A benchmarking address nobody answers on: the datagram must enter the tunnel and be relayed,
+        // and a reply is not expected.
+        val dns = InetAddress.getByName("198.18.9.9")
+        val plan = (LocalMonitorTunnelPlan.create(listOf(IpPrefix("198.18.9.9", 32))) as DispatchingPlanResult.Ready).plan
         EngineTunnelRegistry.submit(plan)
         VpnLauncher.start(context)
         waitFor(VpnState.RUNNING)
@@ -81,7 +81,7 @@ class LocalMonitorTunnelTest {
         DatagramSocket().use { socket ->
             socket.soTimeout = 500
             for (attempt in 1..6) {
-                socket.send(DatagramPacket(query, query.size, dns, 53))
+                socket.send(DatagramPacket(query, query.size, dns, 9))
                 try {
                     val buf = ByteArray(2048)
                     val p = DatagramPacket(buf, buf.size)
@@ -92,8 +92,8 @@ class LocalMonitorTunnelTest {
             }
         }
         val end = System.currentTimeMillis() + 5_000
-        while (monitor!!.liveFlows().none { it.destinationPort == 53 } && System.currentTimeMillis() < end) Thread.sleep(25)
-        val flow = monitor!!.liveFlows().firstOrNull { it.destinationPort == 53 && it.destination == "10.0.2.3" }
+        while (monitor!!.liveFlows().none { it.destinationPort == 9 } && System.currentTimeMillis() < end) Thread.sleep(25)
+        val flow = monitor!!.liveFlows().firstOrNull { it.destinationPort == 9 && it.destination == "198.18.9.9" }
         assertTrue("monitor must see the captured flow; flows=${monitor!!.liveFlows()}", flow != null && flow.bytesUp > 0)
         assertEquals("engine", flow!!.engineId)
         if (answered) assertTrue("an answered flow must count the reply", flow.bytesDown > 0 || monitor!!.liveFlows().any { it.bytesDown > 0 })
