@@ -12,5 +12,5 @@
     <string name="engines_combined_open">Set up</string>
     <string name="engines_local">Local monitor</string>
     <string name="engines_local_note">No remote gateway. Traffic leaves this device directly and is not protected.</string>
-    <string name="engines_local_open">Set up</string>
+    <string name="engines_local_open">Open local monitor</string>
 </resources>
