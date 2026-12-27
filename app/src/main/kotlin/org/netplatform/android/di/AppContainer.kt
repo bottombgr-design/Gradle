@@ -9,6 +9,7 @@ import org.netplatform.core.security.AesGcmCipher
 import org.netplatform.data.encryptedconfig.AndroidKeystoreKeys
 import org.netplatform.core.engineapi.EngineLog
 import org.netplatform.android.engine.LateBoundTunnelServices
+import org.netplatform.android.engine.LocalMonitorTunnelPlan
 import org.netplatform.android.engine.WireGuardPlanResult
 import org.netplatform.android.engine.WireGuardTunnelPlan
 import org.netplatform.android.engine.XrayPlanResult
@@ -137,6 +138,9 @@ class AppContainer(context: Context) {
             AndroidFlowOwnerResolver(appContext),
         )
     }
+
+    /** Local Monitor: no remote gateway. [routes] are the destinations to capture. */
+    fun localMonitorPlan(routes: List<IpPrefix>): DispatchingPlanResult = LocalMonitorTunnelPlan.create(routes)
 
     /** Encrypted with a Keystore key. Not backed up (see D-006). */
     val wireGuardProfiles: WireGuardProfileStore by lazy {

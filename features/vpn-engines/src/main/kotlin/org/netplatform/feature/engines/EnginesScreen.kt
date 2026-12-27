@@ -63,8 +63,20 @@ fun EnginesScreen(engines: List<RegisteredEngine>, onOpen: (engineId: String) ->
                 Text(stringResource(R.string.engines_combined_open))
             }
         }
+        ProtocolCard(
+            name = stringResource(R.string.engines_local),
+            status = stringResource(R.string.engines_local_note),
+            tone = StatusTone.INACTIVE,
+        ) {
+            OutlinedButton(onClick = { onOpen(LOCAL_ID) }, modifier = Modifier.heightIn(min = MinTouchTarget)) {
+                Text(stringResource(R.string.engines_local_open))
+            }
+        }
     }
 }
+
+/** The id passed to `onOpen` for the Local Monitor screen (no remote gateway). */
+const val LOCAL_ID = "local"
 
 /** The id passed to `onOpen` for the screen that runs two engines at once. */
 const val COMBINED_ID = "combined"
