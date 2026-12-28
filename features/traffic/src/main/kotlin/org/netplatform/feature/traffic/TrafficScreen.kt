@@ -132,7 +132,7 @@ fun TrafficScreen(panel: TrafficPanel) {
 
         PrimaryScrollableTabRow(selectedTabIndex = selected) {
             tabs.forEachIndexed { index, label ->
-                Tab(selected = index == selected, onClick = { selected = index }, text = { Text(stringResource(label)) })
+                Tab(selected = index == selected, onClick = { selected = index }, modifier = Modifier.testTag(TrafficTags.TAB_PREFIX + index), text = { Text(stringResource(label)) })
             }
         }
         if (selected == USAGE_TAB) {

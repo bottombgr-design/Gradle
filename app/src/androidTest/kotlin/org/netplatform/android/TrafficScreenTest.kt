@@ -85,7 +85,7 @@ class TrafficScreenTest {
         appOps("deny")
         try {
             openTraffic()
-            compose.onNodeWithText("Usage").performClick()
+            compose.onNodeWithTag(TrafficTags.TAB_PREFIX + 5).performScrollTo().performClick()
             compose.onNodeWithText("Aggregated statistics, not live traffic").performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag(TrafficTags.USAGE_SETTINGS).performScrollTo().assertIsDisplayed()
 
