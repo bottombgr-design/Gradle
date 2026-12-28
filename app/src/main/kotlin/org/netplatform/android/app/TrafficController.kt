@@ -1,6 +1,14 @@
 package org.netplatform.android.app
 
+import android.app.AppOpsManager
+import android.app.usage.NetworkStats
+import android.app.usage.NetworkStatsManager
 import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Uri
+import android.os.Process
+import android.provider.Settings
 import android.text.format.Formatter
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -24,12 +32,15 @@ import org.netplatform.core.monitoring.PackageResolver
 import org.netplatform.core.monitoring.RecordExporter
 import org.netplatform.core.monitoring.Redaction
 import org.netplatform.core.monitoring.RetentionPolicy
+import org.netplatform.core.monitoring.UsageAggregator
+import org.netplatform.core.monitoring.UsageBucket
 import org.netplatform.core.vpnservice.MonitorRuntime
 import org.netplatform.core.vpnservice.VpnRuntime
 import org.netplatform.data.trafficstore.SqliteRecordStore
 import org.netplatform.feature.traffic.TrafficPanel
 import org.netplatform.feature.traffic.TrafficRow
 import org.netplatform.feature.traffic.TrafficSnapshot
+import org.netplatform.feature.traffic.UsageResult
 
 /**
  * Connects the monitor, the record store and the settings to the traffic screen. Monitoring is off
@@ -85,6 +96,58 @@ class TrafficController(
     override fun deleteAll() {
         monitor.flush() // open flows are queued first, then everything is removed
         scope.launch(Dispatchers.IO) { runCatching { store.awaitIdle(); store.deleteAll() } }
+    }
+
+    private fun hasUsageAccess(): Boolean {
+        val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
+        return ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName) == AppOpsManager.MODE_ALLOWED
+    }
+
+    override fun openUsageAccessSettings() {
+        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:" + context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { context.startActivity(intent) } catch (_: RuntimeException) {
+            context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    /** Aggregated per-app totals for the last day from Android's usage statistics. Independent of the monitor and of any tunnel. */
+    override suspend fun usage(): UsageResult = withContext(Dispatchers.IO) {
+        if (!hasUsageAccess()) return@withContext UsageResult.NeedsPermission
+        val manager = context.getSystemService(NetworkStatsManager::class.java) ?: return@withContext UsageResult.Unavailable
+        val end = System.currentTimeMillis()
+        val start = end - USAGE_HOURS * 3_600_000L
+        val buckets = mutableListOf<UsageBucket>()
+        var answered = false
+        for ((type, wifi) in listOf(ConnectivityManager.TYPE_WIFI to true, ConnectivityManager.TYPE_MOBILE to false)) {
+            try {
+                @Suppress("DEPRECATION")
+                manager.querySummary(type, null, start, end).use { stats ->
+                    val b = NetworkStats.Bucket()
+                    while (stats.hasNextBucket()) {
+                        stats.getNextBucket(b)
+                        buckets += UsageBucket(b.uid, b.rxBytes, b.txBytes, wifi)
+                    }
+                }
+                answered = true
+            } catch (_: RuntimeException) {
+                // A network type the device cannot report on (no SIM, for example): the other one may still work.
+            } catch (_: android.os.RemoteException) { }
+        }
+        if (!answered) return@withContext UsageResult.Unavailable
+        val rows = UsageAggregator.merge(buckets).map { t ->
+            val app = when {
+                t.uid == NetworkStats.Bucket.UID_REMOVED -> org.netplatform.core.monitoring.AppLabel(context.getString(R.string.tc_usage_removed), Attribution.CONFIRMED)
+                t.uid == NetworkStats.Bucket.UID_TETHERING -> org.netplatform.core.monitoring.AppLabel(context.getString(R.string.tc_usage_tethering), Attribution.CONFIRMED)
+                t.uid < 0 -> org.netplatform.core.monitoring.AppLabel(context.getString(R.string.tc_usage_other), Attribution.UNKNOWN)
+                else -> labeler.label(t.uid, Attribution.CONFIRMED)
+            }
+            TrafficRow(
+                app.text,
+                context.getString(R.string.tc_usage_detail, bytes(t.wifiRx), bytes(t.wifiTx), bytes(t.mobileRx), bytes(t.mobileTx)),
+                app.confidence,
+            )
+        }
+        UsageResult.Ready(rows, USAGE_HOURS)
     }
 
     override suspend fun exportCsv(reduced: Boolean): String = withContext(Dispatchers.IO) {
@@ -165,5 +228,6 @@ class TrafficController(
         private const val LIVE_READ = 100
         private const val GROUP_ROWS = 100
         private const val EXPORT_LIMIT = 2000
+        private const val USAGE_HOURS = 24
     }
 }

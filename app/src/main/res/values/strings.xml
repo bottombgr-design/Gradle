@@ -22,4 +22,8 @@
     <string name="tc_result_no_route">refused: no rule routes it</string>
     <string name="tc_result_engine_failed">refused: its engine failed</string>
     <string name="tc_result_owner_unknown">refused: app could not be identified</string>
+    <string name="tc_usage_detail">Wi-Fi: received %1$s, sent %2$s · Mobile: received %3$s, sent %4$s</string>
+    <string name="tc_usage_removed">Removed apps</string>
+    <string name="tc_usage_tethering">Tethering</string>
+    <string name="tc_usage_other">Other system traffic</string>
 </resources>

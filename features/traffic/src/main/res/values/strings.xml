@@ -31,4 +31,14 @@
     <string name="traffic_delete_body">This removes every stored traffic and DNS record from this device. It cannot be undone.</string>
     <string name="traffic_delete_confirm">Delete</string>
     <string name="traffic_cancel">Cancel</string>
+    <string name="traffic_usage">Usage</string>
+    <string name="traffic_usage_label">Aggregated statistics, not live traffic</string>
+    <string name="traffic_usage_note">These totals come from Android\'s own usage statistics. They show how much each app sent and received, not which connections or destinations. They work even when this app is not running a tunnel.</string>
+    <string name="traffic_usage_permission">Android only shares these statistics after you allow usage access for this app.</string>
+    <string name="traffic_usage_open_settings">Open usage access settings</string>
+    <string name="traffic_usage_unavailable">Android did not provide usage statistics on this device.</string>
+    <string name="traffic_usage_period">Totals for the last %1$d hours.</string>
+    <string name="traffic_usage_refresh">Refresh</string>
+    <string name="traffic_usage_empty">No usage reported</string>
+    <string name="traffic_usage_empty_detail">Android reported no network use in this period.</string>
 </resources>
