@@ -86,7 +86,7 @@ class TrafficScreenTest {
         try {
             openTraffic()
             compose.onNodeWithText("Usage").performClick()
-            compose.onNodeWithText("Aggregated statistics, not live traffic").assertIsDisplayed()
+            compose.onNodeWithText("Aggregated statistics, not live traffic").performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag(TrafficTags.USAGE_SETTINGS).performScrollTo().assertIsDisplayed()
 
             appOps("allow")
@@ -94,7 +94,7 @@ class TrafficScreenTest {
             compose.waitUntil(15_000) {
                 compose.onAllNodesWithTagCount(TrafficTags.USAGE_SETTINGS) == 0
             }
-            compose.onNodeWithText("Aggregated statistics, not live traffic").assertIsDisplayed()
+            compose.onNodeWithText("Aggregated statistics, not live traffic").performScrollTo().assertIsDisplayed()
         } finally {
             appOps("default")
         }
