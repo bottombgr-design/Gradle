@@ -7,5 +7,7 @@ object TrafficTags {
     const val EXPORT_REDUCED = "traffic_export_reduced"
     const val EXPORT_FULL = "traffic_export_full"
     const val RETENTION_PREFIX = "traffic_retention_"
+    const val USAGE_PANE = "traffic_usage_pane"
+    const val USAGE_SETTINGS = "traffic_usage_settings"
     const val ROW = "traffic_row"
 }

@@ -74,6 +74,32 @@ class TrafficScreenTest {
         assertTrue(compose.onAllNodesWithTagCount(TrafficTags.ROW) == 0)
     }
 
+    private fun appOps(mode: String) {
+        val automation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand("appops set ${compose.activity.packageName} GET_USAGE_STATS $mode"),
+        ).use { it.readBytes() }
+    }
+
+    @Test fun usageTabIsLabelledAggregatedAndAsksForAccessUntilItIsGranted() {
+        appOps("deny")
+        try {
+            openTraffic()
+            compose.onNodeWithText("Usage").performClick()
+            compose.onNodeWithText("Aggregated statistics, not live traffic").assertIsDisplayed()
+            compose.onNodeWithTag(TrafficTags.USAGE_SETTINGS).performScrollTo().assertIsDisplayed()
+
+            appOps("allow")
+            compose.onNodeWithText("Refresh").performScrollTo().performClick()
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTagCount(TrafficTags.USAGE_SETTINGS) == 0
+            }
+            compose.onNodeWithText("Aggregated statistics, not live traffic").assertIsDisplayed()
+        } finally {
+            appOps("default")
+        }
+    }
+
     private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithTagCount(tag: String) =
         onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().size
 }

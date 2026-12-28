@@ -50,9 +50,31 @@ private val tabs = listOf(
     R.string.traffic_destinations,
     R.string.traffic_applications,
     R.string.traffic_dns,
+    R.string.traffic_usage,
 )
 
 private const val MAX_ROWS = 100
+private const val USAGE_TAB = 5
+
+@Composable
+private fun UsagePane(usage: UsageResult?, onOpenSettings: () -> Unit, onRefresh: () -> Unit) {
+    Column(Modifier.testTag(TrafficTags.USAGE_PANE), verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
+        StatusLabel(stringResource(R.string.traffic_usage_label), StatusTone.WARNING)
+        Text(stringResource(R.string.traffic_usage_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        when (usage) {
+            UsageResult.NeedsPermission -> {
+                Text(stringResource(R.string.traffic_usage_permission))
+                OutlinedButton(onClick = onOpenSettings, Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).testTag(TrafficTags.USAGE_SETTINGS)) {
+                    Text(stringResource(R.string.traffic_usage_open_settings))
+                }
+            }
+            UsageResult.Unavailable -> Text(stringResource(R.string.traffic_usage_unavailable))
+            is UsageResult.Ready -> Text(stringResource(R.string.traffic_usage_period, usage.periodHours))
+            null -> Unit
+        }
+        OutlinedButton(onClick = onRefresh, Modifier.heightIn(min = MinTouchTarget)) { Text(stringResource(R.string.traffic_usage_refresh)) }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +84,8 @@ fun TrafficScreen(panel: TrafficPanel) {
     val retention by panel.retentionDays.collectAsState()
     var snapshot by remember { mutableStateOf(TrafficSnapshot.EMPTY) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var usage by remember { mutableStateOf<UsageResult?>(null) }
+    var usageReload by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val exportSubject = stringResource(R.string.traffic_export_subject)
@@ -72,6 +96,10 @@ fun TrafficScreen(panel: TrafficPanel) {
             snapshot = panel.snapshot()
             delay(2_000)
         }
+    }
+
+    LaunchedEffect(selected, usageReload) {
+        if (selected == USAGE_TAB) usage = panel.usage()
     }
 
     fun share(reduced: Boolean) = scope.launch {
@@ -107,15 +135,26 @@ fun TrafficScreen(panel: TrafficPanel) {
                 Tab(selected = index == selected, onClick = { selected = index }, text = { Text(stringResource(label)) })
             }
         }
+        if (selected == USAGE_TAB) {
+            UsagePane(usage, onOpenSettings = panel::openUsageAccessSettings, onRefresh = { usageReload++ })
+        }
         val rows = when (selected) {
             0 -> snapshot.live
             1 -> snapshot.history
             2 -> snapshot.destinations
             3 -> snapshot.applications
-            else -> snapshot.dns
+            4 -> snapshot.dns
+            else -> (usage as? UsageResult.Ready)?.rows.orEmpty()
         }
-        if (rows.isEmpty()) {
-            EmptyState(stringResource(R.string.traffic_empty), stringResource(if (enabled) R.string.traffic_empty_on else R.string.traffic_empty_off))
+        val usageNotReady = selected == USAGE_TAB && usage !is UsageResult.Ready
+        if (usageNotReady) {
+            // The pane above says why there is nothing to list.
+        } else if (rows.isEmpty()) {
+            if (selected == USAGE_TAB) {
+                EmptyState(stringResource(R.string.traffic_usage_empty), stringResource(R.string.traffic_usage_empty_detail))
+            } else {
+                EmptyState(stringResource(R.string.traffic_empty), stringResource(if (enabled) R.string.traffic_empty_on else R.string.traffic_empty_off))
+            }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.small)) {
                 rows.take(MAX_ROWS).forEach { RowItem(it) }

@@ -277,3 +277,5 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `features/local/build.gradle.kts` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
 | `features/local/src/main/kotlin/org/netplatform/feature/local/LocalMonitorScreen.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
 | `app/src/androidTest/kotlin/org/netplatform/android/LocalMonitorTunnelTest.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
+| `core/monitoring/src/main/kotlin/org/netplatform/core/monitoring/UsageAggregator.kt` | 06 | Per-app usage totals | In progress | JVM tests pass locally; CI pending | - |
+| `core/monitoring/src/test/kotlin/org/netplatform/core/monitoring/UsageAggregatorTest.kt` | 06 | Usage aggregator tests | In progress | pass locally | - |
