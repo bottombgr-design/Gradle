@@ -100,4 +100,35 @@ class LocalMonitorTunnelTest {
         assertEquals(null, VpnRuntime.status.value.failure)
         assertEquals(VpnState.RUNNING, VpnRuntime.status.value.state)
     }
+
+    /** A real TCP round trip through the tunnel, skipped when the emulator has no internet. */
+    @Test(timeout = 120_000)
+    fun tcpIsRelayedToARealServerAndTheReplyComesBack() {
+        val target = "1.1.1.1"
+        val reachable = try {
+            java.net.Socket().use { it.connect(java.net.InetSocketAddress(target, 80), 5_000) }; true
+        } catch (_: java.io.IOException) { false }
+        assumeTrue("no direct internet from this emulator", reachable)
+        val plan = (LocalMonitorTunnelPlan.create(listOf(IpPrefix(target, 32))) as DispatchingPlanResult.Ready).plan
+        EngineTunnelRegistry.submit(plan)
+        VpnLauncher.start(context)
+        waitFor(VpnState.RUNNING)
+
+        var reply = ""
+        java.net.Socket().use { socket ->
+            socket.soTimeout = 10_000
+            socket.connect(java.net.InetSocketAddress(target, 80), 10_000)
+            socket.getOutputStream().write("HEAD / HTTP/1.0\r\nHost: $target\r\n\r\n".toByteArray())
+            socket.getOutputStream().flush()
+            val buf = ByteArray(512)
+            val n = socket.getInputStream().read(buf)
+            if (n > 0) reply = String(buf, 0, n)
+        }
+        assertTrue("expected an HTTP reply through the tunnel, got: $reply", reply.startsWith("HTTP/"))
+        val end = System.currentTimeMillis() + 5_000
+        while (monitor!!.liveFlows().none { it.destination == target && it.bytesDown > 0 } && System.currentTimeMillis() < end) Thread.sleep(25)
+        val flow = monitor!!.liveFlows().firstOrNull { it.destination == target && it.destinationPort == 80 }
+        assertTrue("monitor must count both directions; flows=${monitor!!.liveFlows()}", flow != null && flow.bytesUp > 0 && flow.bytesDown > 0)
+        assertEquals("engine", flow!!.engineId)
+    }
 }
