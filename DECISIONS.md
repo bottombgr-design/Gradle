@@ -200,3 +200,9 @@ Status: Decided.
 - It needs the special "usage access" permission, which only the person can grant in Settings. Without it the tab explains why and offers the settings page; nothing else is requested. The permission is declared in the manifest for that single purpose.
 - Mapping of the four spec modes to the product: Local Monitor = the Local monitor screen (UDP only, D-029); VPN Monitor = recording on while an engine tunnel runs; Background Statistics = the Usage tab; Disabled = recording off (memory cleared at once) and, when no tunnel runs, no monitor work at all.
 - Limits: mobile statistics may be unavailable without a SIM or on devices that restrict them; then only Wi-Fi totals appear, or the tab says statistics are unavailable. Uids without a visible package are shown as best effort.
+
+## D-031: Local Monitor relays TCP by ending the connection on the device (2026-12-30)
+- Decision: for each app TCP connection the Local Monitor answers the handshake itself (`TcpConnection`) and relays the bytes over a separate protected socket to the real destination (split TCP). This avoids rewriting packets and keeps the packet path simple.
+- Limits, stated plainly: in-order segments only (others are answered with a plain ACK so the app resends), no window scaling, SACK or timestamps, 64 KiB buffer per connection, 128 connections, 10 s connect timeout, 5 min idle. No payload is read for any purpose other than relaying it, and none is stored.
+- Failure behaviour: a refused, blocked or unprotectable destination is answered with a reset; traffic is never sent any other way. Loopback, unspecified, multicast, broadcast and port 0 are never contacted.
+- Not proven: behaviour against the real internet on a device, and `ParcelFileDescriptor.fromSocket` on a `SocketChannel` socket (if it throws, protection fails and the connection is refused, so it fails closed). Phase 06 is not marked Complete until that is checked.
