@@ -114,15 +114,24 @@ class LocalMonitorTunnelTest {
         VpnLauncher.start(context)
         waitFor(VpnState.RUNNING)
 
+        // Android moves an app's new sockets onto the VPN a moment after it comes up, so connections
+        // made right away can still go out directly. Try again until the tunnel carries one.
         var reply = ""
-        java.net.Socket().use { socket ->
-            socket.soTimeout = 10_000
-            socket.connect(java.net.InetSocketAddress(target, 80), 10_000)
-            socket.getOutputStream().write("HEAD / HTTP/1.0\r\nHost: $target\r\n\r\n".toByteArray())
-            socket.getOutputStream().flush()
-            val buf = ByteArray(512)
-            val n = socket.getInputStream().read(buf)
-            if (n > 0) reply = String(buf, 0, n)
+        val until = System.currentTimeMillis() + 40_000
+        while ((lm.tcpStats()?.opened ?: 0) < 1 && System.currentTimeMillis() < until) {
+            Thread.sleep(500)
+            reply = ""
+            try {
+                java.net.Socket().use { socket ->
+                    socket.soTimeout = 4_000
+                    socket.connect(java.net.InetSocketAddress(target, 80), 4_000)
+                    socket.getOutputStream().write("HEAD / HTTP/1.0\r\nHost: $target\r\n\r\n".toByteArray())
+                    socket.getOutputStream().flush()
+                    val buf = ByteArray(512)
+                    val n = socket.getInputStream().read(buf)
+                    if (n > 0) reply = String(buf, 0, n)
+                }
+            } catch (_: java.io.IOException) { }
         }
         assertTrue("expected an HTTP reply through the tunnel, got: $reply", reply.startsWith("HTTP/"))
         val end = System.currentTimeMillis() + 5_000
