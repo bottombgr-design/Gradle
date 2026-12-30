@@ -3,7 +3,7 @@
     <string name="lm_title">Local monitor</string>
     <string name="lm_intro">Watch traffic to the destinations you choose, without any remote gateway. The traffic is passed on from this device to its real destination.</string>
     <string name="lm_notice">This is not a VPN protection mode. Nothing is hidden or encrypted, and your network and the destination still see everything they normally do.</string>
-    <string name="lm_limits">Only UDP is passed on for now. TCP and other traffic to the chosen destinations is dropped, so connections that need it will not work. Turn recording on in Traffic before you start to see the records.</string>
+    <string name="lm_limits">UDP and TCP are passed on. Other traffic to the chosen destinations is dropped. Connections are relayed as they are, without encryption. Turn recording on in Traffic before you start to see the records.</string>
     <string name="lm_routes">Destinations to watch</string>
     <string name="lm_routes_hint">Addresses or ranges, one per line or separated by commas. Wide ranges are refused for now.</string>
     <string name="lm_routes_label">Destinations</string>

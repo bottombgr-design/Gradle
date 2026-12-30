@@ -48,6 +48,8 @@ class UdpLocalForwarder(
     private val maxFlows: Int = 256,
     private val idleMillis: Long = 60_000,
     queueCapacity: Int = 512,
+    /** Replies are queued here; [LocalForwarder] shares one queue between UDP and TCP. */
+    private val downlink: LinkedBlockingQueue<ByteArray> = LinkedBlockingQueue(queueCapacity),
     private val clock: () -> Long = System::currentTimeMillis,
     /** For tests only: lets the forwarder reach the local machine. The product never sets it. */
     private val allowLoopback: Boolean = false,
@@ -63,7 +65,6 @@ class UdpLocalForwarder(
     private val flows = HashMap<FlowKey, Flow>() // guarded by flowLock
     private val flowLock = Any()
     private val pendingRegistrations = ConcurrentLinkedQueue<Flow>()
-    private val downlink = LinkedBlockingQueue<ByteArray>(queueCapacity)
     private val closed = AtomicBoolean(false)
 
     private val uplink = AtomicLong(); private val unsupported = AtomicLong(); private val blocked = AtomicLong()
