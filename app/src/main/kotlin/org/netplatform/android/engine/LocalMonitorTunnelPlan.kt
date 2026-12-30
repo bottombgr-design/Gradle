@@ -23,6 +23,10 @@ class LocalMonitorTunnelPlan private constructor(override val tunConfig: TunConf
     private var forwarder: UdpLocalForwarder? = null
     private var stopped = false
 
+    /** Counters for diagnostics and tests; null before the tunnel started. */
+    fun tcpStats() = forwarder?.tcpStats()
+    fun udpStats() = forwarder?.udpStats()
+
     // The forwarder does not look at source addresses.
     override val sourceAddressMatters: Boolean get() = false
 

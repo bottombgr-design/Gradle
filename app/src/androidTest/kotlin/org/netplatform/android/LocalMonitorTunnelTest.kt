@@ -109,8 +109,8 @@ class LocalMonitorTunnelTest {
             java.net.Socket().use { it.connect(java.net.InetSocketAddress(target, 80), 5_000) }; true
         } catch (_: java.io.IOException) { false }
         assumeTrue("no direct internet from this emulator", reachable)
-        val plan = (LocalMonitorTunnelPlan.create(listOf(IpPrefix(target, 32))) as DispatchingPlanResult.Ready).plan
-        EngineTunnelRegistry.submit(plan)
+        val lm = (LocalMonitorTunnelPlan.create(listOf(IpPrefix(target, 32))) as DispatchingPlanResult.Ready).plan as LocalMonitorTunnelPlan
+        EngineTunnelRegistry.submit(lm)
         VpnLauncher.start(context)
         waitFor(VpnState.RUNNING)
 
@@ -128,7 +128,9 @@ class LocalMonitorTunnelTest {
         val end = System.currentTimeMillis() + 5_000
         while (monitor!!.liveFlows().none { it.destination == target && it.bytesDown > 0 } && System.currentTimeMillis() < end) Thread.sleep(25)
         val flow = monitor!!.liveFlows().firstOrNull { it.destination == target && it.destinationPort == 80 }
-        assertTrue("monitor must count both directions; flows=${monitor!!.liveFlows()}", flow != null && flow.bytesUp > 0 && flow.bytesDown > 0)
+        val diag = "tcp=${lm.tcpStats()} udp=${lm.udpStats()} monitor=${monitor!!.stats()} flows=${monitor!!.liveFlows()}"
+        assertTrue("the connection must have been relayed by the forwarder; $diag", (lm.tcpStats()?.opened ?: 0) >= 1)
+        assertTrue("monitor must count both directions; $diag", flow != null && flow.bytesUp > 0 && flow.bytesDown > 0)
         assertEquals("engine", flow!!.engineId)
     }
 }
