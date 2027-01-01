@@ -273,6 +273,12 @@ Removed in Phase 01: `app/.../app/HomeScreen.kt`. Phases 02 and 03 removed no fi
 | `engines/local/src/main/kotlin/org/netplatform/engines/local/UdpPacketCodec.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
 | `engines/local/src/main/kotlin/org/netplatform/engines/local/UdpLocalForwarder.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
 | `engines/local/src/test/kotlin/org/netplatform/engines/local/UdpLocalForwarderTest.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
+| `engines/local/src/main/kotlin/org/netplatform/engines/local/TcpPacketCodec.kt` | 06 | Local Monitor TCP packets | In progress | JVM tests pass locally; CI pending | - |
+| `engines/local/src/main/kotlin/org/netplatform/engines/local/TcpConnection.kt` | 06 | Local Monitor TCP endpoint | In progress | JVM tests pass locally; CI pending | - |
+| `engines/local/src/main/kotlin/org/netplatform/engines/local/TcpLocalForwarder.kt` | 06 | Local Monitor TCP relay | In progress | JVM tests pass locally; CI pending | - |
+| `engines/local/src/main/kotlin/org/netplatform/engines/local/LocalForwarder.kt` | 06 | Combined UDP and TCP forwarder | In progress | JVM tests pass locally; CI pending | - |
+| `engines/local/src/test/kotlin/org/netplatform/engines/local/TcpConnectionTest.kt` | 06 | TCP endpoint tests | In progress | Pass locally | - |
+| `engines/local/src/test/kotlin/org/netplatform/engines/local/LocalForwarderTcpTest.kt` | 06 | TCP relay tests | In progress | Pass locally | - |
 | `app/src/main/kotlin/org/netplatform/android/engine/LocalMonitorTunnelPlan.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
 | `features/local/build.gradle.kts` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
 | `features/local/src/main/kotlin/org/netplatform/feature/local/LocalMonitorScreen.kt` | 06 | Local Monitor forwarder (UDP) | In progress | JVM tests pass locally; Android parts CI pending | - |
