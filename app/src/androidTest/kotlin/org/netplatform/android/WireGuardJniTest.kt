@@ -60,8 +60,9 @@ class WireGuardJniTest {
 
     private class Callbacks(val allow: Boolean = true) : NativeCallbacks {
         val protectCalls = AtomicInteger()
+        val logs = java.util.concurrent.CopyOnWriteArrayList<String>()
         override fun protect(fd: Int): Boolean { protectCalls.incrementAndGet(); return allow }
-        override fun log(level: Int, message: String) = Unit
+        override fun log(level: Int, message: String) { logs += message.take(200) }
     }
 
     @Test
@@ -107,8 +108,10 @@ class WireGuardJniTest {
         assumeTrue("X25519 key generation needs API 33", Build.VERSION.SDK_INT >= 33)
         val a = keys()
         val b = keys()
-        val result = JniWireGuardBridge.turnOn(config(a, freePort(), b, 51820, "10.9.0.2/32"), 1420, Callbacks(allow = false))
-        assertEquals(BridgeError.PROTECT_FAILED, (result as BridgeResult.Failed).error)
+        val callbacks = Callbacks(allow = false)
+        val result = JniWireGuardBridge.turnOn(config(a, freePort(), b, 51820, "10.9.0.2/32"), 1420, callbacks)
+        result as BridgeResult.Failed
+        assertEquals("detail=${result.detail} protectCalls=${callbacks.protectCalls.get()} logs=${callbacks.logs}", BridgeError.PROTECT_FAILED, result.error)
     }
 
     @Test
