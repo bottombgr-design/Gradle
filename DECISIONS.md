@@ -200,3 +200,13 @@ Status: Decided.
 - It needs the special "usage access" permission, which only the person can grant in Settings. Without it the tab explains why and offers the settings page; nothing else is requested. The permission is declared in the manifest for that single purpose.
 - Mapping of the four spec modes to the product: Local Monitor = the Local monitor screen (UDP only, D-029); VPN Monitor = recording on while an engine tunnel runs; Background Statistics = the Usage tab; Disabled = recording off (memory cleared at once) and, when no tunnel runs, no monitor work at all.
 - Limits: mobile statistics may be unavailable without a SIM or on devices that restrict them; then only Wi-Fi totals appear, or the tab says statistics are unavailable. Uids without a visible package are shown as best effort.
+
+## D-032: Phase 06 acceptance review and close (2026-01-01)
+Acceptance checks from the spec, with the evidence for each:
+- Monitoring works without a remote gateway: `LocalMonitorTunnelTest` (emulator) captures UDP and TCP to a chosen destination with no engine and the monitor records them. Passed in CI.
+- Traffic forwarding remains functional: UDP and TCP are relayed through protected sockets (JVM tests with real loopback sockets; emulator TCP round trip to a public server). Engine tunnels are unchanged when monitoring is off (plain pump), and with it on run through the dispatcher (`MultiEngineTunnelTest`, `SingleLanePolicyTest`).
+- Attribution confidence is visible: every flow carries CONFIRMED or UNKNOWN and the Traffic screen shows it; unresolved owners stay "unknown" (`FlowMonitorTest`, `TrafficScreenTest`).
+- Encrypted payload contents are not collected: the observer receives packets only to read headers, and a narrow plain-DNS question/answer (disabled in the reduced level); records hold addresses, ports, byte counts, times, app and rule. No payload field exists in any model or table.
+- Monitoring can be disabled cleanly: `setEnabled(false)` clears memory at once, the service stops sweeping, stored records can be deleted, and the tunnel keeps running.
+Known limits carried forward (not hidden): only a physical device run is missing; the connected-UDP-socket oddity in D-028 is unexplained and only seen in one emulator test with a WireGuard lane and no app rules; fragments and non-TCP/UDP protocols are dropped by the Local Monitor; two source-checking engines with different addresses still need address translation; real-server tests for WireGuard and Xray remain impossible without a server.
+Decision: Phase 06 is marked Complete on the emulator evidence above, with these limits listed. Phases 03 to 05 stay In progress for their own open items.
